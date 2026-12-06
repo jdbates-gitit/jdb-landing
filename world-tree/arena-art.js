@@ -1021,13 +1021,13 @@
     }
     const ripening=previous&&previous.seeds<tree.seeds?growth:1;
     ArenaFlora.seeds(c,tree,shape,compact,time,signal.step===2||pulse?.fed,ripening);
-    canvas.dataset.seedPods=Math.min(7,tree.seeds);
+    canvas.dataset.seedPods=Math.min(9,tree.seeds);
     bridgeMoth(c,shape,signal.moth,pulse,motion?.u||0,time);
   }
   function screenSeeds(canvas,tree,seed,rival){
     const form=formFor(seed,rival),shape=treeShape(tree,seed,rival,form);
     const {w,h,x,y,sx,sy}=camera(canvas,false,shape.height,shape.width,form);
-    return Array.from({length:Math.min(7,tree.seeds)},(_,i)=>{
+    return Array.from({length:Math.min(9,tree.seeds)},(_,i)=>{
       const {at,scale,dx,dy}=ArenaFlora.seedSite(shape,i,false);
       return [(x+(at[0]+dx)*sx)/w,(y+(at[1]+dy+15*scale)*sy)/h];
     });

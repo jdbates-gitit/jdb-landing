@@ -91,19 +91,33 @@
       }
     }
   }
-  const pods=Array.from({length:7},(_,i)=>{
+  const pods=Array.from({length:9},(_,i)=>{
     const image=new Image();image.onload=()=>dispatchEvent(new Event("arena-art-ready"));image.src=seedFile(i);return image;
   });
-  function seedFile(i){return "art/seed-pod-"+(i+1)+".webp";}
+  function seedFile(i){return "art/seed-pod-"+(i+1)+(i>=7?".svg":".webp");}
   function seedSite(shape,i,compact){
     const side=i%2?1:-1,line=shape.boughs[side<0?"west":"east"];
-    const at=path(line,.25+Math.floor(i/2)*.20+(side>0?.035:0));
+    const at=i===8?path(shape.trunk,.74):path(line,.25+Math.floor(i/2)*.20+(side>0?.035:0));
     const scale=(compact?1.13:1)*(.86+Math.min(1,shape.height/470)*.30);
     const dx=side*(10+(i%3)*2)*scale,dy=(20+Math.floor(i/2)%2*8)*scale;
     return {at,side,scale,dx,dy};
   }
   function seeds(c,tree,shape,compact,time,lit,unfurl){
-    for(let i=0;i<Math.min(7,tree.seeds);i++){
+    if(tree.offshoot){
+      const [x,y]=path(shape.roots[0],.69),color=ArenaRules.colors[tree.offshoot];
+      const fed=Math.min(1,(tree.offshootFed||0)/ArenaRules.offshootTarget(tree.offshoot));
+      const h=31+fed*31+(tree.forest?12:0),sway=Math.sin(time*.9)*2;
+      const shoot=curve([x,y],[x-8,y-h*.32],[x+6,y-h*.6],[x+sway,y-h]);
+      stroke(c,shoot,"#4c5238",4);stroke(c,shoot,"#c0ad74",1.5);
+      for(let k=0;k<4+Math.floor(fed*4);k++){
+        const side=k%2?1:-1,[a,b]=path(shoot,.22+k*.085);
+        leaf(c,a,b,side*(13-k*.7),-9,3.6,"#466c48",color);
+      }
+      const tip=path(shoot,1);
+      if(lit||tree.forest)TreeArt.halo(c,...tip,12,color+"55");
+      orb(c,...tip,2.8+fed*2,color);
+    }
+    for(let i=0;i<Math.min(9,tree.seeds);i++){
       const {at,side,scale,dx,dy}=seedSite(shape,i,compact);
       const u=i===tree.seeds-1?unfurl:1;
       c.save();c.translate(...at);c.scale(u,u);

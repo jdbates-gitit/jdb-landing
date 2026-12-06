@@ -154,6 +154,14 @@
   };
   const revisedGroveseeds={...specialistGroveseeds,light:{...specialistGroveseeds.light,cost:{earth:14,light:16,space:6}}};
   const revisedEternals={...lateSeeds[3],light:{...lateSeeds[3].light,cost:{earth:20,light:15,space:9}}};
+  const offshootNames={earth:"Taproot",soul:"Spirit",light:"Sunlit",wind:"Gale",space:"Nebula",time:"Amber"};
+  // Space and Time arrive through later grafts. Price these seeds in their own harvest size.
+  const offshootTarget=id=>({earth:18,soul:14,light:14,wind:14,space:10,time:10})[id];
+  const forestStage=(suffix,soil,planting)=>Object.fromEntries(Object.entries(offshootNames).map(([id,name])=>{
+    const energy=planting?Math.ceil(offshootTarget(id)/2):offshootTarget(id);
+    return [id,{name:name+" "+suffix,cost:id==="earth"?{earth:soil+energy}:{earth:soil,[id]:energy}}];
+  }));
+  const offshootSeeds=forestStage("Daughterseed",9,true),forestSeeds=forestStage("Forestseed",10,false);
   const gifts={earth:{name:"Deep Sap"},soul:{name:"Kindred Sap"},light:{name:"Golden Sap"},wind:{name:"Gale Sap"}};
   const groveTraits=[
     {name:"Deep Soil",region:"roots",graft:"choir",energy:"soul",why:"Root Choir makes 1 extra Soul when it fires."},
@@ -229,7 +237,7 @@
   const elderPulseReady=packet=>growthCount(packet)>=elderGraftTarget&&packet.packets.some(item=>isElderGraft(item.to));
   const hasAwakening=state=>state.edition>=6;
   const newGrove=state=>state.edition>=9&&state.mode!=="challenge";
-  const seedTarget=state=>newGrove(state)?7:state.edition>=7?5:3;
+  const seedTarget=state=>state.edition>=15&&newGrove(state)?9:newGrove(state)?7:state.edition>=7?5:3;
   const giftDue=(state,tree)=>newGrove(state)&&Boolean(tree.giftDue);
   function groveTrait(state){
     if(!newGrove(state))return null;
@@ -254,7 +262,7 @@
       sky:skyPool[Math.floor(seed/11)%skyPool.length],canopy:["comet","moonroot"][Math.floor(seed/17)%2],reveals:[]
     }:undefined;
     return {
-      edition:mode==="challenge"?9:14,mode,seed,first:mode==="workshop"?0:first,
+      edition:mode==="challenge"?9:15,mode,seed,first:mode==="workshop"?0:first,
       active:mode==="workshop"?0:mode==="draft"?1-first:first,round:1,winner:null,final:false,...(lesson?{lesson:lessonId}:{}),
       ...(market?{market}:{}),
       ...(mode==="draft"?{draft:{picks:[]}}:{}),
@@ -293,6 +301,8 @@
   function seedCards(state,stage){
     if(stage<3)return (state&&!state.edition?legacySeeds:seeds)[stage]||{};
     if(!state||state.edition<7||stage>=seedTarget(state))return {};
+    if(stage===7)return offshootSeeds;
+    if(stage===8)return forestSeeds;
     if(stage===5&&state.edition>=14)return revisedGroveseeds;
     if(stage===6&&state.edition>=14)return revisedEternals;
     if(stage===5&&state.edition>=11)return specialistGroveseeds;
@@ -305,11 +315,13 @@
     if(tree.seeds===3&&!tree.awakened)return "Awaken your tree first";
     if(tree.seeds===4&&(tree.elderPulses||0)<elderPulseTarget)return "Complete two Elder Pulses first";
     if(tree.seeds===6&&!tree.grandPulse)return "Complete a Grand Pulse first";
+    if(tree.seeds===8&&(tree.offshootFed||0)<offshootTarget(tree.offshoot))return "Feed your offshoot first";
     return "";
   }
   const costOfSeed = (tree,id,state) => {
     const card=seedCards(state,tree.seeds)[id];
     if(!card)return null;
+    if(tree.seeds===8&&tree.offshoot===id)return {...card.cost,earth:card.cost.earth-6};
     if(tree.seeds!==1||tree.scar!=="blossom")return card.cost;
     return Object.fromEntries(Object.entries(card.cost).map(([key,value])=>[key,value-1]));
   };
@@ -318,7 +330,8 @@
     Number(Boolean(state&&hasAwakening(state)&&tree.seeds>=2&&region==="crown"))+
     Number(Boolean(state?.edition>=7&&tree.seeds>=4&&region!=="bridge"))+
     Number(Boolean(state&&newGrove(state)&&tree.seeds>=6))+
-    (state&&workshop(state)&&tree.seeds===7&&region!=="bridge"?3:0);
+    Number(Boolean(state?.edition>=15&&tree.seeds>=7&&region!=="bridge"))+
+    (state&&workshop(state)&&tree.seeds>=seedTarget(state)&&region!=="bridge"?3:0);
   function availability(state,who,id,region){
     const tree=state.trees[who],graft=grafts[id];
     if(!graft||!regions[region]||(graft.region==="bough"?!boughs.includes(region):region!==graft.region))return "Wrong part of the tree";
@@ -464,6 +477,7 @@
     const braidInputs=()=>[view(["roots",...boughs,"bridge"],bridge)];
     const base={earth:2+Number(tree.scar==="nursery")};
     for(const gift of tree.gifts||[])base[gift]=(base[gift]||0)+1;
+    if(edition>=15&&tree.offshoot)base[tree.offshoot]=(base[tree.offshoot]||0)+2;
     output("base","roots",base);
     const roots=tree.grafts.filter(graft=>graft.region==="roots");
     const rootInputs=()=>[view(["roots"])];
@@ -528,9 +542,15 @@
   }
   const pulseFor=(state,tree,bonus)=>pulse(tree,bonus,state.edition||1,groveTrait(state));
   const inspectPulse=(state,tree,bonus)=>pulse(tree,bonus,state.edition||1,groveTrait(state),true);
+  function mothFor(state,who){
+    if(workshop(state))return who===0?state.moth:null;
+    const tree=state.trees[who];
+    if(state.mode!=="standard"||!(state.edition>=15)||tree.seeds<1)return null;
+    return tree.moth||{status:"resting",perch:tree.grafts[0]?.id};
+  }
   function mothRoutes(state){
-    if(!workshop(state)||state.moth?.status!=="resting")return [];
-    const tree=state.trees[0],bonus=omen(state);
+    if(state.winner!==null||mothFor(state,state.active)?.status!=="resting")return [];
+    const tree=state.trees[state.active],bonus=omen(state);
     const dormant=new Set(inspectPulse(state,tree,bonus).dormant.map(entry=>entry.id));
     return channelOptions(tree).filter(move=>dormant.has(move.id)).map(({source,id:target,energy})=>({source,target,energy}))
       .filter(route=>pulse(tree,bonus,state.edition,groveTrait(state),false,route).packets.some(p=>p.mothDelivery));
@@ -539,6 +559,13 @@
     if(!workshop(state)||state.moth?.status!=="offered")return false;
     state.moth.status=keep?"resting":"declined";
     return true;
+  }
+  function mothFlight(state,route){
+    const tree=state.trees[state.active],bonus=omen(state),before=pulseFor(state,tree,bonus);
+    const after=pulse(tree,bonus,state.edition,groveTrait(state),false,route);
+    const firing=new Set(before.packets.map(p=>p.to));
+    return {...route,extra:Object.fromEntries(energies.map(key=>[key,after.gain[key]-before.gain[key]])),
+      wakes:[...new Set(after.packets.map(p=>p.to).filter(id=>!firing.has(id)))]};
   }
   function eternalHarvest(state,tree,id,packet){
     if(!(state.edition>=12)||tree.seeds!==6||state.mode==="challenge")return null;
@@ -582,6 +609,7 @@
     const closing=move?.type==="seed"&&eternalHarvest(state,tree,move.id);
     if(!legal(state,move,closing))return null;
     const result={...move,who,stage};
+    const flight=move.delivery&&state.mode==="standard"?mothFlight(state,move.delivery):null;
     if(move.type==="draft"){
       tree.grafts=[graftEntry(state,move)];
       state.draft={picks:[...state.draft.picks,{who,id:move.id}]};
@@ -602,6 +630,9 @@
       Object.assign(result,closing||pulse(tree,omen(state),state.edition||1,groveTrait(state),false,move.delivery));
       if(closing)result.harvestPlanted=true;
       add(tree.bank,result.collected);
+      if(stage===8&&tree.offshoot){
+        tree.offshootFed=Math.min(offshootTarget(tree.offshoot),(tree.offshootFed||0)+result.gain[tree.offshoot]);
+      }
       if(hasAwakening(state)&&!tree.awakened&&growthCount(result)>=awakeningTarget){
         tree.awakened=result.awakened=true;
       }
@@ -626,6 +657,7 @@
           if(perch)state.moth={status:"offered",perch:perch.to};
         }
       }
+      if(flight)tree.moth={status:"spent",flight};
     }
     if(move.type==="lift"){
       result.id=tree.world.id;
@@ -650,6 +682,8 @@
         if(stage===4)tree.elder=move.id;
         if(stage===5)tree.groveseed=move.id;
         if(stage===6)tree.eternal=move.id;
+        if(stage===7){tree.offshoot=move.id;tree.offshootFed=0;}
+        if(stage===8)tree.forest=move.id;
         if(newGrove(state)&&(stage===1||stage===3))tree.giftDue=true;
         const reveal=revealWild(state,stage);
         if(reveal)result.wildRevealed=reveal;
@@ -802,6 +836,12 @@
     return canSupply?[lesson.affinity]:ids;
   }
   function growLate(state,tree,lesson){
+    if(tree.seeds>=7&&seedTarget(state)===9){
+      const gain=pulseFor(state,tree,omen(state)).gain;
+      const options=Object.keys(seedCards(state,tree.seeds)).map(seedMove).filter(move=>legal(state,move));
+      const matching=options.find(move=>move.id===tree.offshoot);
+      return matching||options.sort((a,b)=>gain[b.id]-gain[a.id])[0]||pulseMove;
+    }
     const current=lesson||tree.seeds===6&&state.edition>=12?pulseFor(state,tree,omen(state)):null;
     const seed=lessonSeedIds(state,tree,lesson,current).map(seedMove).find(move=>legal(state,move,current));
     if(seed)return seed;
@@ -930,6 +970,7 @@
     const available=candidates(state);
     if(!available.length)return null;
     const tree=state.trees[state.active];
+    if(tree.seeds>=7&&seedTarget(state)===9)return growLate(state,tree,lesson);
     if(state.final){
       if(giftDue(state,tree))return available[0];
       if(state.edition>=7&&tree.seeds===seedTarget(state)-1)return available.find(move=>move.type==="seed")||pulseMove;
@@ -970,8 +1011,12 @@
     }
     if(state.mode==="tutorial"&&state.edition&&!state.final)return buildFor(state,plans[tutorialPaths[state.lesson]?.rival||"tempestLegacy"]);
     const opening=state.active===1&&orrinOpening(state);
-    if(opening)return suggest(state,opening,tutorialPaths[opening]);
-    return suggest(state,state.rival);
+    const move=opening?suggest(state,opening,tutorialPaths[opening]):suggest(state,state.rival);
+    if(state.mode==="standard"&&move?.type==="pulse"){
+      const delivery=mothRoutes(state)[0];
+      if(delivery)return {...move,delivery};
+    }
+    return move;
   }
   function tutorialLesson(state){
     if(!Object.hasOwn(tutorialPaths,state.lesson))return null;
@@ -988,9 +1033,9 @@
   }
   const api={energies,colors,regions,boughs,grafts,seeds,scars,gifts,plans,tutorialPaths,tutorialLesson,challenges,challengeStart,challengeWon,
     expansion,specializations,specialization,specializationStatus,specializationCost,channelStatus,channelOptions,channelCost,afterEngineChange,
-    workshop,workshopStart,mothRoutes,chooseMoth,drafting,draftMoves,harvestSoil,harvestRecipes,growthCount,eternalHarvest,
-    awakeningTarget,elderGraftTarget,elderPulseTarget,grandTarget,grandRoutes,grandProgress,grandPulseReady,groveTrait,giftDue,isAreaUpgrade,
-    isElderGraft,elderPulseReady,hasAwakening,seedTarget,finished,fresh,omen,graftCard,graftCost,graftEntry,seedCards,seedBlock,
+    workshop,workshopStart,mothFor,mothRoutes,mothFlight,chooseMoth,drafting,draftMoves,harvestSoil,harvestRecipes,growthCount,eternalHarvest,
+    awakeningTarget,elderGraftTarget,elderPulseTarget,offshootTarget,grandTarget,grandRoutes,grandProgress,grandPulseReady,groveTrait,giftDue,isAreaUpgrade,
+    isElderGraft,elderPulseReady,hasAwakening,seedTarget,finished,fresh,omen,pulseCard,graftCard,graftCost,graftEntry,seedCards,seedBlock,
     costOfSeed,worldseedRefund,slots,availability,graftStatus,afterGrafting,afterGrowth,pulse,pulseFor,inspectPulse,enough,owned,legal,apply,candidates,suggest,buildFor,orrinOpening,opponentMove,tutorialMove};
   if(typeof module==="object")module.exports=api;
   else window.ArenaRules=api;

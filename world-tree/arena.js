@@ -50,11 +50,11 @@
     space:"For Star Gate, make 2 Light and 2 Wind on one bough or connect the boughs with a bridge. For a Soul and Light tree, try Moon Loom.",
     time:"After Skyseed, grow Year Rings for 4 saved Earth. It needs 3 fresh Earth each Pulse. Nursery Hollow supplies all 3. Returning Blossom trees can grow Stonewell Root to get there."
   };
-  const milestones=["Rootseed","Skyseed","Worldseed","Canopyseed","Elder Seed","Groveseed","Eternal Seed"];
+  const milestones=["Rootseed","Skyseed","Worldseed","Canopyseed","Elder Seed","Groveseed","Eternal Seed","Daughterseed","Forestseed"];
   const seedNotes=["Ripens immediately and opens the bridge and more graft slots.","Ripens immediately and opens the crown, where you can build a Worldseed’s feeding engine.",
     "Plant it, then feed it with two qualifying Pulses.","Adds growing room and opens the three Elder grafts.",
-    "Opens Groveseed recipes.","Adds room and unlocks area upgrades.","Your seventh seed finishes the duel."];
-  const seedNote=stage=>stage===4&&R.seedTarget(s)===5?"Your fifth seed finishes the duel.":seedNotes[stage];
+    "Opens Groveseed recipes.","Adds room and unlocks area upgrades.","Opens space for grafts and the six Daughterseeds.","Adds a permanent source of fresh energy at the roots.","Completes your nine-seed tree."];
+  const seedNote=stage=>stage===6&&R.seedTarget(s)===7?"Your seventh seed finishes the duel.":stage===4&&R.seedTarget(s)===5?"Your fifth seed finishes the duel.":seedNotes[stage];
   const seedTray=tree=>tree.seeds===2?"worlds":"seeds";
   const tile=key=>'art/energy-'+key+'.webp';
   const energyStyle=key=>'style="--energy:'+R.colors[key]+';--emblem:var(--emblem-'+key+')"';
@@ -204,7 +204,7 @@
     rivalCanvas.style.setProperty("--rival-art",'url("art/'+rival.art+'")');
     rivalCanvas.style.setProperty("--rival-anchor",rival.anchor+"%");
   }
-  let keeperForecasts=[],previewForecast=null;
+  let keeperForecasts=[],previewForecast=null,mothPerch=null;
   let rehearsal=null,previewTimer=0;
   function endRehearsal(){
     clearTimeout(previewTimer);rehearsal=null;
@@ -245,13 +245,13 @@
     const inspected=tray==="graftinfo"?selection?.id:null;
     ArenaArt.draw(canvas,s.trees[viewer],s.seed,viewer===1,time,viewMotion,preview,false,s.lesson,
       {edition:edition(),forecast:keeperForecasts[viewer],previewForecast:preview?previewForecast:null,inspectId:inspected,
-        step:rehearsal?.step,moth:viewer===0?s.moth:null});
+        step:rehearsal?.step,moth:viewer===0&&mothPerch?{status:"resting",perch:mothPerch}:R.mothFor(s,viewer)});
     canvas.dataset.grafts=s.trees[viewer].grafts.length;
     if(s.mode!=="challenge"&&!R.workshop(s)&&(force||now-latestRivalFrame>=77)){
       latestRivalFrame=now;
       const rivalMotion=motion?.event.who===1?{...motion,u}:null;
       ArenaArt.draw(rivalCanvas,s.trees[1],s.seed,true,time,rivalMotion,null,true,s.lesson,
-        {edition:edition(),forecast:keeperForecasts[1],inspectId:viewer===1?inspected:null});
+        {edition:edition(),forecast:keeperForecasts[1],inspectId:viewer===1?inspected:null,moth:R.mothFor(s,1)});
       rivalCanvas.dataset.grafts=s.trees[1].grafts.length;
     }
   }
@@ -411,7 +411,8 @@
       return seedOffers(tree).map(([id,item,harvest])=>({
         move:{type:"seed",id},title:item.name,energy:Object.keys(item.cost).at(-1),cost:R.costOfSeed(tree,id,s),harvest,
         tag:harvest?"Pulse & plant · one turn":"",
-        desc:harvest?"Collect this Pulse, then spend the seed price immediately.":tree.seeds===5&&edition()>=11&&id!=="root"?
+        desc:tree.seeds===7?"Your roots make +2 "+cap(id)+" on every Pulse. Produce "+R.offshootTarget(id)+" fresh "+cap(id)+" to unlock Forestseeds. The matching Forestseed costs 6 less Earth.":
+          tree.seeds===8&&id===tree.offshoot?"Costs 6 less Earth because it matches your offshoot. Grow it to finish.":harvest?"Collect this Pulse, then spend the seed price immediately.":tree.seeds===5&&edition()>=11&&id!=="root"?
           "Spend more of your "+cap(id)+" reserve to save Earth for an area upgrade.":seedNote(tree.seeds)
       }));
     }
@@ -526,6 +527,7 @@
       R.growthCount(pulse)>=R.awakeningTarget?"Next Pulse awakens your tree":growthLine(pulse,R.awakeningTarget)+" toward Awakening";
     if(tree.seeds===4)return (tree.elderPulses||0)+" / "+R.elderPulseTarget+" Elder Pulses"+
       ((tree.elderPulses||0)>=R.elderPulseTarget?" complete":R.elderPulseReady(pulse)?" · next Pulse qualifies":" · next Pulse falls short");
+    if(tree.seeds===8)return offshootProgress(tree,pulse);
     if(tree.seeds===6)return tree.grandPulse?"Grand Pulse complete":
       R.grandPulseReady(pulse,s)?"Next Pulse qualifies as a Grand Pulse":"A qualifying Grand Pulse is still needed";
     return "";
@@ -713,7 +715,7 @@
     if(s.mode!=="challenge"&&tree.seeds<R.seedTarget(s))$("choices").insertAdjacentHTML("afterbegin",
       '<button type="button" data-seed-paths>Explore seed paths</button>');
     const elder=tree.seeds===4&&tree.elderPulses<R.elderPulseTarget;
-    const grand=R.seedTarget(s)===7&&tree.seeds===6&&!tree.grandPulse;
+    const grand=R.seedTarget(s)>=7&&tree.seeds===6&&!tree.grandPulse;
     if(grand&&R.expansion(s))$("choices").insertAdjacentHTML("afterbegin",
       '<button type="button" data-grand-routes>Compare Grand Pulse routes</button>');
     if(s.mode==="tutorial"&&R.hasAwakening(s)&&(!tree.awakened&&R.growthCount(pulse)<R.awakeningTarget||elder&&R.growthCount(pulse)<R.elderGraftTarget||grand&&!R.grandPulseReady(pulse,s))){
@@ -769,7 +771,7 @@
     const stageButton=tree.seeds<2?'<button type="button" data-path-stage="'+(stage===2?tree.seeds:2)+'">'+
       (stage===2?'Back to '+milestones[tree.seeds]+' recipes':'Look ahead to Worldseeds')+'</button>':"";
     const gate=stage===6&&R.expansion(s)?eternalProgress(tree,pulse,false):stage>=3?'<section class="seed-path stage-path"><b>'+milestones[stage]+'</b><p>'+
-      (milestoneStatus(tree,pulse)||seedNotes[stage])+'</p></section>':"";
+      (milestoneStatus(tree,pulse)||seedNote(stage))+'</p></section>':"";
     const pin=trackedRecipe();
     const fits=stage===2?worldFits(tree,s.round):null;
     const recipes=fits?fits.map(fit=>[fit.id,fit.card]):Object.entries(R.seedCards(s,stage));
@@ -785,7 +787,9 @@
         const pinned=pin?.stage===stage&&pin.id===id;
         return '<details class="seed-path"'+(pinned?' open':'')+'><summary><b>'+card.name+'</b>'+
           (pinned?'<span class="track-label">Tracking</span>':'')+'<small>'+status+'</small></summary>'+
-          '<div>'+(card.feed?'<p>'+worldRoutes[id]+'</p>':'')+'<small>'+(card.feed?"Saved to plant":"Saved to grow")+' · '+tokens(cost)+'</small>'+
+          '<div>'+(stage===7?'<p>Adds 2 '+cap(id)+' at the roots of every Pulse. Grow this to start feeding your offshoot.</p>':
+          stage===8&&id===tree.offshoot?'<p>Your offshoot saves 6 Earth on this Forestseed.</p>':
+          card.feed?'<p>'+worldRoutes[id]+'</p>':'')+'<small>'+(card.feed?"Saved to plant":"Saved to grow")+' · '+tokens(cost)+'</small>'+
           (card.feed?'<small>Fresh on each of two Pulses · '+tokens(card.feed)+'</small>':'')+
           '<div class="path-links">'+trackButton(stage,id)+R.energies.filter(key=>missing[key]>0).map(energyLink).join("")+'</div></div></details>';
       }).join("");
@@ -893,7 +897,7 @@
       tray=growArea;selection=null;replacing=null;
     }
     const prune=$("pruneControls"),local=player.grafts.filter(graft=>graft.region===tray);
-    prune.hidden=free||R.seedTarget(s)!==7||!local.length||s.winner!==null;
+    prune.hidden=free||R.seedTarget(s)<7||!local.length||s.winner!==null;
     if(!prune.hidden){
       prune.innerHTML='<label for="replaceFrom">Replace a graft</label><select id="replaceFrom"><option value="">Keep current grafts</option>'+
         local.map(graft=>'<option value="'+graft.id+'" '+(replacing===graft.id?"selected":"")+'>'+graftName(graft.id)+'</option>').join("")+
@@ -964,7 +968,7 @@
     const tabs={...R.regions,...(market.length?{market:{name:"Wild Market"}}:{}),
       ...(R.expansion(s)?{specialize:{name:"Specialize"},channels:{name:"Channels"}}:{}),
       ...(showSeeds?{seeds:{name:"Next seed"}}:{}),
-      ...(R.seedTarget(s)===7&&player.seeds>=5?{upgrades:{name:"Area upgrades"}}:{}),
+      ...(R.seedTarget(s)>=7&&player.seeds>=5?{upgrades:{name:"Area upgrades"}}:{}),
       ...(player.seeds>=4?{elder:{name:"Elder grafts"}}:{}),...(showWorlds?{worlds:{name:"Worldseed guide"}}:{})};
     $("regions").innerHTML=Object.entries(tabs).map(([region,item])=>
       '<button data-tray="'+region+'" aria-pressed="'+(tray===region)+'">'+item.name+'</button>').join("");
@@ -1083,7 +1087,7 @@
     tray=region;
     if(Object.hasOwn(R.regions,region))growArea=region;
     replacing=null;
-    engineTarget=null;
+    engineTarget=next?.type==="channel"?next.id:null;
     const planted=s.trees[0].world?.id;
     selection=region==="worlds"&&planted?{type:"world",id:planted}:next;
     render();
@@ -1171,7 +1175,7 @@
       const wakes=R.hasAwakening(s)&&!tree.awakened&&R.growthCount(preview)>=R.awakeningTarget;
       const elder=tree.seeds===4&&tree.elderPulses<R.elderPulseTarget&&R.elderPulseReady(preview);
       const grand=tree.seeds===6&&!tree.grandPulse&&R.grandPulseReady(preview,s);
-      why=grand?grandName(R.grandProgress(s,preview).find(row=>row.ready).id)+" qualifies on this Pulse. This unlocks your Eternal Seed.":
+      why=tree.seeds===8&&R.seedBlock(tree)?offshootProgress(tree,preview):grand?grandName(R.grandProgress(s,preview).find(row=>row.ready).id)+" qualifies on this Pulse. This unlocks your Eternal Seed.":
         elder?growthLine(preview,R.elderGraftTarget)+". An Elder graft fires, so this counts toward your Elder Seed.":
         wakes?(feeds?"This Pulse feeds your Worldseed and awakens your tree.":growthLine(preview,R.awakeningTarget)+". This awakens your tree."):
         feeds?"This Pulse feeds your Worldseed.":"Collect "+energyText(collected(preview))+" to pay for future growth.";
@@ -1214,13 +1218,21 @@
     return closest&&closest.amount?closest.name+" needs "+tokens(closest.missing)+" more saved. "+
       (closest.sources.length?"Tap "+closest.sources.join(" or ")+" to find a source.":"Pulse to collect it."):"";
   }
+  function offshootProgress(tree,pulse){
+    const fed=tree.offshootFed||0, key=tree.offshoot, name=cap(key);
+    const target=R.offshootTarget(key);
+    return fed>=target?"Offshoot fed. Choose a Forestseed your reserve can pay for.":
+      fed+" / "+target+" fresh "+name+" fed. Next Pulse adds "+Math.min(target-fed,pulse.gain[key])+". Keep the energy you collect.";
+  }
   function lateGoal(tree,before,affordable){
+    if(tree.seeds===8)return offshootProgress(tree,before)+(affordable||R.seedBlock(tree)?"":" "+seedSavingsHint(tree,before));
+    if(tree.seeds===7)return "Choose the energy your offshoot will add to every Pulse."+(affordable?"":" "+seedSavingsHint(tree,before));
     const blocked=R.seedBlock(tree);
     if(!blocked&&!affordable)return seedSavingsHint(tree,before);
     if(tree.seeds===5)return "Grow a Groveseed to open area upgrades.";
     if(tree.seeds===6){
       if(affordable&&seedOffers(tree,before).some(([,card,harvest])=>harvest))return "Choose an Eternal Seed to Pulse and plant it in one turn.";
-      if(!blocked)return "Grow an Eternal Seed to finish.";
+      if(!blocked)return R.seedTarget(s)>7?"Grow an Eternal Seed to open the Daughterseeds.":"Grow an Eternal Seed to finish.";
       if(R.grandPulseReady(before,s))return "Next Pulse is a Grand Pulse.";
       if(R.expansion(s))return "Open Grand Pulse routes to see what your tree still needs.";
       if(!before.packets.some(packet=>R.isAreaUpgrade(packet.to)))return "Get an area upgrade firing along with eleven other grafts.";
@@ -1230,7 +1242,7 @@
       (R.growthCount(before)>=R.awakeningTarget?"Pulse to awaken your tree and unlock this seed.":
         "Tree Awakening unlocks this seed. Next Pulse · "+growthLine(before,R.awakeningTarget)+"."):
       "Grow a Canopyseed to open Elder grafts.";
-    if(!blocked)return R.seedTarget(s)===7?"Grow an Elder Seed to unlock the Groveseed recipes.":"Grow an Elder Seed to finish.";
+    if(!blocked)return R.seedTarget(s)>=7?"Grow an Elder Seed to unlock the Groveseed recipes.":"Grow an Elder Seed to finish.";
     if(R.elderPulseReady(before))return "Next Pulse counts toward your Elder Seed.";
     if(!tree.grafts.some(item=>R.isElderGraft(item.id)))return edition()>=12?
       "Grow an Elder graft. It must fire on two Pulses with 10 growth each. A ripe fruit harvest adds 2 growth.":
@@ -1270,8 +1282,12 @@
     const canAct=!busy&&!done&&s.active===0;
     const solo=R.workshop(s),opening=R.drafting(s);
     $("rehearse").disabled=!canAct;
-    $("visitor").hidden=!solo;
-    $("visitor").textContent=s.moth?.status==="offered"?"A Bridge Moth arrived":s.moth?.status==="resting"?"Resting Bridge Moth":"Bridge Moth";
+    const moth=R.mothFor(s,0),standardMoth=s.mode==="standard"&&moth;
+    const flights=standardMoth&&canAct&&moth.status==="resting"&&R.legal(s,{type:"pulse"})?R.mothRoutes(s):[];
+    mothPerch=flights[0]?.target;
+    $("visitor").hidden=!solo&&!standardMoth;
+    $("visitor").textContent=flights.length?"Bridge Moth · wake a graft":moth?.flight?"Review moth flight":
+      moth?.status==="offered"?"A Bridge Moth arrived":moth?.status==="resting"?"Resting Bridge Moth":"Bridge Moth";
     const scar=own.seeds===1&&!own.scar,gift=R.giftDue(s,own);
     if((scar||gift||opening)&&canAct&&!tray&&viewer===0){tray=opening?"opening":"seeds";selection=null;}
     const target=R.seedTarget(s),long=target>=5,finishedName=milestones[target-1];
@@ -1300,6 +1316,7 @@
       challenge||solo?"Turn "+s.round+" · Your turn":busy||s.active===1?"Orrin’s turn":s.final?"Your final reply":"Round "+s.round+" · Your turn";
     $("pulse").disabled=!canAct||scar||gift||opening;
     $("pulse").querySelector("small").textContent=challenge&&!done&&R.challengeWon(s,before)?"Solve challenge":
+      own.seeds===8&&R.seedBlock(own)?"Feed "+cap(own.offshoot)+" offshoot":
       own.seeds===6&&!own.grandPulse&&R.grandPulseReady(before,s)?"Grand Pulse":
       !challenge&&own.seeds===4&&own.elderPulses<R.elderPulseTarget&&R.elderPulseReady(before)?"Charge Elder Seed":
       awakening&&!own.awakened&&R.growthCount(before)>=R.awakeningTarget?"Awaken your tree":"Collect energy";
@@ -1311,19 +1328,21 @@
       "Awaken your tree by firing eight grafts during the same Pulse. Ripen your Worldseed and awaken your tree to win.";
     $("lateRules").hidden=!long;
     $("elderRules").hidden=!long;
-    $("elderRuleCopy").textContent=target===7?"Grow your fifth seed after two Pulses with ten grafts firing, including an Elder graft.":
+    $("elderRuleCopy").textContent=target>=7?"Grow your fifth seed after two Pulses with ten grafts firing, including an Elder graft.":
       "Grow your fifth and final seed after two Pulses with ten grafts firing, including an Elder graft.";
     if(edition()>=12)$("elderRuleCopy").textContent="Grow your fifth seed after two Pulses that reach 10 growth and fire an Elder graft. Each firing graft counts once. A ripe fruit harvest adds 2.";
-    $("extraGroveRules").hidden=target!==7;
+    $("extraGroveRules").hidden=target<7;
     $("extraGroveRules").textContent=R.expansion(s)?"Groveseed opens area upgrades and adds space to grow. Complete any Grand Pulse route to unlock your Eternal Seed. Every route needs a firing area upgrade.":
       "Groveseed opens area upgrades and adds space to grow. Fire twelve grafts together, including an area upgrade, to unlock your Eternal Seed.";
     if(edition()>=12)$("extraGroveRules").textContent+=" Choose Pulse & plant when this Pulse and your saved energy together can unlock and pay for an Eternal Seed on the same turn.";
-    $("giftRules").hidden=target!==7;
-    $("pruneRules").hidden=target!==7;
+    if(target===9)$("extraGroveRules").textContent+=" Your eighth seed grows an offshoot that makes two extra energy each Pulse. Feed it fresh energy of its type: 10 Space or Time, 14 Soul, Light or Wind, or 18 Earth. Then grow a Forestseed to finish.";
+    $("giftRules").hidden=target<7;
+    $("pruneRules").hidden=target<7;
     $("duelRules").hidden=challenge;
     $("challengeRules").hidden=!challenge;
     $("workshopRules").hidden=!solo;
     $("draftRules").hidden=s.mode!=="draft";
+    $("standardMothRules").hidden=s.mode!=="standard"||edition()<15;
     $("replyRules").hidden=solo;
     $("rivalRules").hidden=solo;
     $("engineRules").hidden=!R.expansion(s);
@@ -1615,7 +1634,7 @@
   });
   $("visitor").onclick=()=>{
     endRehearsal();draw();
-    const moth=s.moth,actions=$("mothActions");actions.replaceChildren();
+    const moth=R.mothFor(s,0),actions=$("mothActions");actions.replaceChildren();
     const option=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;actions.append(b);};
     const settle=keep=>{
       $("mothDialog").close();
@@ -1627,11 +1646,44 @@
       spent:"Your moth made its delivery and flew on.",declined:"The moth continued through the grove."};
     let note=lines[moth?.status]||"Ripen your third seed, then Pulse with both boughs supplying the same crown graft. A Bridge Moth can visit your tree.";
     if(moth?.status==="offered"){option("Let it stay",()=>settle(true));option("Let it fly on",()=>settle(false));}
+    function describeFlight(flight,spent){
+      const downstream=flight.wakes.filter(id=>id!==flight.target).map(graftName);
+      return graftName(flight.target)+(spent?" was":" is")+" dormant without help. "+graftName(flight.source)+
+        (spent?" sent":" can send")+" 1 "+cap(flight.energy)+" across the tree to wake it. "+
+        (downstream.length?"That also wakes "+downstream.join(" and ")+". ":"")+
+        "Extra fresh energy this Pulse: "+energyText(flight.extra)+".";
+    }
+    if(moth?.flight){
+      const flight=moth.flight,move={type:"channel",source:flight.source,id:flight.target,energy:flight.energy};
+      note=describeFlight(flight,true)+" The moth has flown on.";
+      if(!R.channelStatus(s,0,move)&&s.winner===null){
+        note+=" A permanent channel can carry that same energy on future Pulses.";
+        if(s.active===0&&!busy&&R.legal(s,move))option("Preview permanent channel",()=>{
+          $("mothDialog").close();openTray("channels",move);
+        });
+      }
+    }
     if(moth?.status==="resting"){
-      const routes=R.mothRoutes(s).filter(delivery=>R.legal(s,{type:"pulse"})&&!busy);
-      if(!routes.length)note+=" No flight can wake a graft this turn.";
-      for(const route of routes)option("Pulse · "+R.grafts[route.source].name+" → "+R.grafts[route.target].name+" · 1 "+cap(route.energy),()=>{
-        $("mothDialog").close();act({type:"pulse",delivery:route});
+      const routes=s.active===0&&!busy&&R.legal(s,{type:"pulse"})?R.mothRoutes(s):[];
+      if(!routes.length){
+        const tree=s.trees[0],forecast=R.inspectPulse(s,tree,R.omen(s));
+        note=forecast.dormant.length?"One delivery can’t wake a graft this turn. ":"Every graft already fires on this Pulse. ";
+        const links=forecast.packets.flatMap(output=>{
+          const graft=tree.grafts.find(entry=>entry.id===output.to);
+          const needs=graft&&R.pulseCard(graft,edition()).needs;
+          const input=forecast.packets.find(p=>output.from.includes(p.to)&&needs?.[p.energy]);
+          return input?[{input,output}]:[];
+        });
+        const link=links.find(({input})=>input.to!=="base")||links[0];
+        if(link)note+=graftName(link.input.to)+" supplies "+cap(link.input.energy)+" to "+graftName(link.output.to)+", which produces "+link.output.amount+" "+cap(link.output.energy)+". ";
+        note+="Your moth keeps its flight.";
+      }
+      for(const route of routes)option("Preview "+graftName(route.source)+" → "+graftName(route.target)+" · 1 "+cap(route.energy),()=>{
+        actions.replaceChildren();
+        $("mothNote").textContent=describeFlight(R.mothFlight(s,route),false)+" This uses the moth’s one flight.";
+        option("Pulse with the moth",()=>{$("mothDialog").close();act({type:"pulse",delivery:route});});
+        option("Back to flights",()=>{$("mothDialog").close();$("visitor").click();});
+        actions.firstElementChild.focus();
       });
     }
     $("mothNote").textContent=note;$("mothDialog").showModal();
@@ -1674,11 +1726,11 @@
     const pod=event.target.closest("[data-pod]");
     if(pod){
       const i=Number(pod.dataset.pod),tree=s.trees[viewer];
-      $("podName").textContent=i===2&&tree.world?R.seedCards(s,2)[tree.world.id].name:milestones[i];
+      $("podName").textContent=i===2&&tree.world?R.seedCards(s,2)[tree.world.id].name:i===7&&tree.offshoot?R.seedCards(s,7)[tree.offshoot].name:i===8&&tree.forest?R.seedCards(s,8)[tree.forest].name:milestones[i];
       $("podPicture").src=ArenaFlora.seedFile(i);
       $("podHistory").textContent=(viewer?"Orrin grew":"You grew")+" this as seed "+(i+1)+" of "+R.seedTarget(s)+". "+
         ["It opened the bridge and more room for grafts.","It opened the crown of the tree.","Two feeding Pulses ripened it.",
-         "It opened room for Elder grafts.","It opened the Groveseed recipes.","It opened area upgrades.","It completed the seven-seed tree."][i];
+         "It opened room for Elder grafts.","It opened the Groveseed recipes.","It opened area upgrades.",R.seedTarget(s)===7?"It completed the seven-seed tree.":"It opened the Daughterseeds.",tree.offshoot?"It adds 2 fresh "+cap(tree.offshoot)+" at your roots.":"","It completed your forest."][i];
       $("podDetail").showModal();return;
     }
     const id=event.target.closest("[data-inspect-graft]")?.dataset.inspectGraft;

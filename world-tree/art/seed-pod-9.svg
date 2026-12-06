@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 94">
+  <defs>
+    <radialGradient id="s" cx=".38" cy=".3" r=".75"><stop stop-color="#ffedb3"/><stop offset=".26" stop-color="#b6e5ac"/><stop offset=".59" stop-color="#49a88e"/><stop offset="1" stop-color="#24585d"/></radialGradient>
+    <linearGradient id="b" x2="1" y2="1"><stop stop-color="#faf1aa"/><stop offset=".5" stop-color="#c49655"/><stop offset="1" stop-color="#675445"/></linearGradient>
+  </defs>
+  <path d="M38 0q-6 12-1 23m0-8Q21 5 11 11q10 11 25 9m4-5Q49 3 62 4q-3 13-21 16" fill="url(#b)" stroke="#786f4d" stroke-width="2"/>
+  <path d="M38 15C27 29 10 34 10 53c0 19 16 29 28 37 13-8 28-19 28-37 0-18-17-28-28-38Z" fill="url(#s)" stroke="#b99a63" stroke-width="3"/>
+  <g fill="none" stroke="url(#b)" stroke-linecap="round">
+    <path d="M38 18q-3 17-17 28t-3 25m20-53q1 17 16 27t4 25M38 85q-5-19 0-48m-1 34L22 57m15 3 14-15m-13 6-9-11" stroke-width="3.5"/>
+    <path d="M16 50q4 15 22 32 16-13 23-27M21 40l7 5m25 17-8 1" stroke-width="1.4"/>
+  </g>
+  <g fill="#fff5ba"><circle cx="37" cy="37" r="2.5"/><circle cx="22" cy="56" r="2"/><circle cx="51" cy="45" r="2.3"/><circle cx="29" cy="40" r="1.8"/></g>
+</svg>

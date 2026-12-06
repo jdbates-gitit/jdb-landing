@@ -54,6 +54,6 @@ test('homepage shelf opens the same nine games and the published World Tree star
   assert.equal(targets.length,9);
   assert.deepEqual(targets,[...page.matchAll(/class="game-card" data-game="[^"]+" href="([^"]+)"/g)].map(m=>m[1]));
   const game=await readFile(join(root,'world-tree/index.html'),'utf8');
-  assert.match(game,/Race Orrin to grow seven seeds/);
+  assert.match(game,/Race Orrin to grow nine seeds/);
   assert.match(game,/href="\/games"/);
 });
