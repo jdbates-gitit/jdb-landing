@@ -37,6 +37,8 @@
 #rehearsal button{padding:.35rem .65rem}
 #previewSteps button[aria-pressed=true]{color:#fff3c4;border-color:#e1c887;background:#3e6053}
 #mothActions{display:grid;gap:.45rem;margin:.7rem 0}
+#visitor:has(small){text-align:left;border-color:#bda675;color:#ffe4a6}
+#visitor small{display:block;font-size:.8rem;color:#c7e7d6;line-height:1.3}
 @media(max-width:730px){.dock-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.dock-actions button{padding:.32rem .3rem}.dock-actions button span{font-size:.94rem}#rehearsal{grid-template-columns:1fr;gap:.2rem}#rehearsal button{min-height:32px}}
 button.pod-mark{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);background:transparent;border:0;box-shadow:none;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;touch-action:manipulation}
 button.pod-mark:is(:hover,:focus-visible):enabled{background:#d5c7861c;outline:1px solid #fbda81}

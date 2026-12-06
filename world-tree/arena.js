@@ -192,7 +192,29 @@
       selection.type==="channel"&&!R.channelStatus(s,0,selection))changed=R.afterEngineChange(tree,selection);
     if(!changed)return {before};
     const nextBonus=R.omen(s,s.round+1);
-    return {before,preview,comparison:gamePulse(tree,nextBonus),after:R.inspectPulse(s,changed,nextBonus)};
+    return {before,preview,changed,comparison:gamePulse(tree,nextBonus),after:R.inspectPulse(s,changed,nextBonus)};
+  }
+  function previewMothHelp(move,tree){
+    if(s.mode!=="standard"||s.final||s.active!==0||busy||!R.legal(s,move)||R.mothFor(s,0)?.status!=="resting")return "";
+    const next={...s,round:s.round+1,trees:[tree,s.trees[1]]};
+    for(const route of R.mothRoutes(next)){
+      const flight=R.mothFlight(next,route);
+      if(!flight.wakes.includes(move.id))continue;
+      const receiver=route.target===move.id?"this graft":graftName(route.target)+" and then "+graftName(move.id);
+      return "Your Bridge Moth can bring 1 "+cap(route.energy)+" from "+graftName(route.source)+" to wake "+receiver+" on your next Pulse. You choose whether to use its one flight.";
+    }
+    return "";
+  }
+  function channelOffer(){
+    const tree=s.trees[0],flight=R.mothFor(s,0)?.flight;
+    if(!flight||s.active!==0||busy||s.winner!==null||s.final||!R.legal(s,{type:"pulse"}))return null;
+    const move={type:"channel",source:flight.source,id:flight.target,energy:flight.energy};
+    if(R.channelStatus(s,0,move))return null;
+    const bonus=R.omen(s,s.round+1),before=collected(gamePulse(tree,bonus));
+    const after=collected(gamePulse(R.afterEngineChange(tree,move),bonus));
+    const gain=energyText(diff(after,before)),lost=energyText(diff(before,after));
+    const effect=(gain?"Next Pulse adds "+gain:"No extra energy next Pulse")+(lost?". Gives up "+lost:"")+".";
+    return {move,effect,price:energyText(R.channelCost)+" · 1 turn"};
   }
   function setScenery(){
     const scene=$("groveScene"),view=ArenaNature.sceneFor(s.seed,viewer===1,s.lesson);
@@ -1026,7 +1048,8 @@
     const sleeps=forecast.after?[...activeBefore].filter(id=>id!==selected.move.replace&&
       !forecast.after.packets.some(packet=>packet.to===id)).map(graftName):[];
     const dormant=forecast.after?.dormant.find(item=>item.id===selected.move.id);
-    const explanation=dormant?"Dormant next Pulse. "+inputGapText(dormant):
+    const mothHelp=isGraft&&dormant?previewMothHelp(selected.move,forecast.changed):"";
+    const explanation=dormant?"Dormant next Pulse. "+(mothHelp?(energyText(dormant.missing)?"Short "+energyText(dormant.missing)+" in reach. ":"")+mothHelp:inputGapText(dormant)):
       extra?"Next round’s Pulse adds "+extra+".":"";
     const production=graft?(graft.needs&&Object.keys(graft.needs).length?"Uses fresh "+energyText(graft.needs)+" → makes ":"Makes ")+
       energyText(graft.makes)+".":"";
@@ -1286,8 +1309,14 @@
     const flights=standardMoth&&canAct&&moth.status==="resting"&&R.legal(s,{type:"pulse"})?R.mothRoutes(s):[];
     mothPerch=flights[0]?.target;
     $("visitor").hidden=!solo&&!standardMoth;
-    $("visitor").textContent=flights.length?"Bridge Moth · wake a graft":moth?.flight?"Review moth flight":
+    const offer=channelOffer();
+    $("visitor").textContent=offer?"Keep this connection?":flights.length?"Bridge Moth · wake a graft":moth?.flight?"Review moth flight":
       moth?.status==="offered"?"A Bridge Moth arrived":moth?.status==="resting"?"Resting Bridge Moth":"Bridge Moth";
+    if(offer){
+      const detail=document.createElement("small");
+      detail.textContent=offer.price+" · "+offer.effect;
+      $("visitor").append(detail);
+    }
     const scar=own.seeds===1&&!own.scar,gift=R.giftDue(s,own);
     if((scar||gift||opening)&&canAct&&!tray&&viewer===0){tray=opening?"opening":"seeds";selection=null;}
     const target=R.seedTarget(s),long=target>=5,finishedName=milestones[target-1];
@@ -1654,13 +1683,16 @@
         "Extra fresh energy this Pulse: "+energyText(flight.extra)+".";
     }
     if(moth?.flight){
-      const flight=moth.flight,move={type:"channel",source:flight.source,id:flight.target,energy:flight.energy};
+      const flight=moth.flight,offer=channelOffer();
       note=describeFlight(flight,true)+" The moth has flown on.";
-      if(!R.channelStatus(s,0,move)&&s.winner===null){
-        note+=" A permanent channel can carry that same energy on future Pulses.";
-        if(s.active===0&&!busy&&R.legal(s,move))option("Preview permanent channel",()=>{
-          $("mothDialog").close();openTray("channels",move);
+      if(offer){
+        note=graftName(flight.source)+" can keep sending 1 "+cap(flight.energy)+" to "+graftName(flight.target)+". "+offer.price+". "+offer.effect;
+        const tree=s.trees[0];
+        if(tree.channel)note+=" Replaces "+graftName(tree.channel.source)+" → "+graftName(tree.channel.target)+".";
+        if(R.legal(s,offer.move))option("Build permanent channel",()=>{
+          $("mothDialog").close();act(offer.move);
         });
+        else note+=" Save "+energyText(shortage(tree.bank,R.channelCost))+" more to connect it.";
       }
     }
     if(moth?.status==="resting"){
@@ -1686,6 +1718,7 @@
         actions.firstElementChild.focus();
       });
     }
+    $("mothTitle").textContent=channelOffer()?"Keep this connection?":"Bridge Moth";
     $("mothNote").textContent=note;$("mothDialog").showModal();
   };
   function closeTray(){
