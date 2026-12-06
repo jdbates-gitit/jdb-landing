@@ -470,9 +470,14 @@
     const gains=s.cycle.map((_,i)=>gamePulse(tree,R.omen(s,first+i)).gain);
     return Object.entries(R.seedCards(s,2)).map(([id,card])=>{
       const best=gains.reduce((a,b)=>feedGap(a,card.feed)<=feedGap(b,card.feed)?a:b);
-      const gap=feedGap(best,card.feed),wait=gains.findIndex(gain=>R.enough(gain,card.feed));
+      const gap=feedGap(best,card.feed);
+      const gainAt=turn=>gains[(turn-first)%gains.length];
+      const feeds=feedingRounds(gainAt,card.feed,first,2);
+      const wait=feeds.length?feeds[0]-first:Infinity;
+      const consecutive=feeds[1]===first+1;
+      const shortKeys=R.energies.filter(key=>card.feed[key]>Math.min(gainAt(first)[key],gainAt(first+1)[key]));
       const cost=trackCost(tree,2,id),savedGap=feedGap(tree.bank,cost);
-      return {id,card,gap,wait,savedGap,missing:shortage(best,card.feed)};
+      return {id,card,gap,wait,feeds,consecutive,shortKeys,savedGap,missing:shortage(best,card.feed)};
     }).sort((a,b)=>a.gap-b.gap||a.savedGap-b.savedGap||a.wait-b.wait);
   }
   function trackButton(stage,id){
@@ -1348,9 +1353,25 @@
     $("goal").setAttribute("aria-label",challenge?"Challenge goal":"Your next seed");
     const offers=seedOffers(own,before);
     const tracked=trackedRecipe();
-    const fits=own.seeds===2&&!own.world&&!gift&&!done&&!challenge?worldFits(own,s.round):[];
-    const readyWorld=fits.find(fit=>!fit.gap&&!fit.savedGap&&(!tracked||fit.id===tracked.id));
-    const seedLabel=own.seeds===2?(readyWorld?"Plant Worldseed":"See affordable seeds"):own.seeds===6?"Choose Eternal Seed":"See seed recipes";
+    const round=s.round+Number(s.active===1&&s.first===0);
+    const fits=own.seeds===2&&!own.world&&!gift&&!done&&!challenge?worldFits(own,round):[];
+    const readyWorld=fits.filter(fit=>!fit.gap&&!fit.savedGap&&(!tracked||fit.id===tracked.id))
+      .sort((a,b)=>a.feeds[1]-b.feeds[1])[0];
+    let seedLabel=own.seeds===6?"Choose Eternal Seed":"See seed recipes",worldTiming="";
+    if(own.seeds===2){
+      seedLabel="See affordable seeds";
+      if(readyWorld){
+        const name=readyWorld.card.name.replace(" Worldseed","");
+        if(readyWorld.consecutive){
+          seedLabel="Plant "+name;
+          worldTiming="Your next two Pulses after planting will feed it.";
+        }else{
+          seedLabel="Plant for later";
+          worldTiming=name+" feeds on "+roundWord()+"s "+readyWorld.feeds.join(" and ")+". "+
+            readyWorld.shortKeys.map(energyLink).join(" ");
+        }
+      }
+    }
     const seedButton=offers.length?'<button id="recipes">'+seedLabel+'</button>':"";
     if(opening){
       $("goal").innerHTML='<strong>Choose your starter</strong><button id="pickStarter">See draft row</button><br><small>'+
@@ -1384,12 +1405,15 @@
       $("findAreaUpgrades")?.addEventListener("click",()=>openTray("upgrades"));
       $("findGrand")?.addEventListener("click",()=>openTray("grand"));
     }else if(own.world){
-      const world=R.seedCards(s,2)[own.world.id],willFeed=R.enough(before.gain,world.feed);
+      const world=R.seedCards(s,2)[own.world.id];
+      const gain=round===s.round?before.gain:gamePulse(own,R.omen(s,round)).gain;
+      const willFeed=R.enough(gain,world.feed);
+      if(own.world.pulses===1&&willFeed)worldTiming="1 of 2 feeds · Pulse now to earn seed 3.";
       $("goal").innerHTML='<strong>'+world.name+' · '+own.world.pulses+' / 2 fed</strong>'+
         (own.world.pulses<2?'<button id="feedingGuide">Feeding help</button>':"")+'<br><small>'+
         (own.world.pulses===2?"Worldseed ripe. "+(awakening&&!own.awakened?
           R.growthCount(before)>=R.awakeningTarget?"Pulse to finish the duel.":"Get eight grafts firing together.":""):
-          willFeed?"Next Pulse feeds it.":"Next Pulse needs "+tokens(shortage(before.gain,world.feed))+" more. See feeding help for your next steps.")+'</small>';
+          worldTiming|| (willFeed?"Next Pulse feeds it.":"Next Pulse needs "+tokens(shortage(gain,world.feed))+" more. See feeding help for your next steps."))+'</small>';
       $("feedingGuide")?.addEventListener("click",()=>openTray("worlds"));
     }else if(own.seeds===2){
       const closest=fits[0];
@@ -1402,7 +1426,7 @@
         }else clue="Your tree can feed "+name+". Track it to see what to save for planting.";
       }
       $("goal").innerHTML='<strong>Seed 3 · Worldseed</strong>'+seedButton+
-        '<br><small>Plant with saved energy. Then make the seed’s energy on two Pulses to earn seed 3.</small>'+
+        '<br><small>'+(worldTiming||"Plant with saved energy. Then make the seed’s energy on two Pulses to earn seed 3.")+'</small>'+
         (clue?'<br><small>'+clue+'</small>':'');
     }else{
       $("goal").innerHTML='<strong>Next · '+milestones[own.seeds]+'</strong>'+seedButton+
@@ -1423,15 +1447,17 @@
           goal.querySelector(":scope > small")?.remove();
           goal.querySelector(":scope > br")?.remove();
         }
-        const round=s.round+Number(s.active===1&&s.first===0);
         const next=round===s.round?before:gamePulse(own,R.omen(s,round));
-        const timing=s.final?"Final reply · one action left.":feedCalendar(own,tracked,round);
+        const timing=s.final?"Final reply · one action left.":worldTiming||feedCalendar(own,tracked,round);
         goal.insertAdjacentHTML("beforeend",'<div class="seed-ledger" aria-label="Tracked recipe">'+
           (tracked.stage!==own.seeds?'<strong>Tracking '+change+' · after Skyseed</strong>':'')+
           trackLines(own,tracked,next,round)+(timing?'<small class="track-timing">'+timing+'</small>':'')+'</div>');
       }else $("goal").insertAdjacentHTML("beforeend",'<button type="button" id="seedPaths">'+
         (own.seeds===2&&!own.world?"Find a Worldseed for my tree":"Track a seed")+'</button>');
       $("seedPaths").onclick=()=>{openTray("paths");$("trayTitle").focus({preventScroll:true});};
+      $("goal").querySelectorAll("[data-find-energy]").forEach(button=>{
+        button.onclick=()=>openTray("energy",{type:"energy",id:button.dataset.findEnergy});
+      });
     }
     if(solo){
       $("goal").insertAdjacentHTML("beforeend",'<br><button id="showBest">Best Pulse'+
