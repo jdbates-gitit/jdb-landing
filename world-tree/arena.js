@@ -464,6 +464,17 @@
     }
     return rounds;
   }
+  // Keep the four recipes comparable under the same upcoming grove bonuses.
+  function worldFits(tree,round){
+    const planted=Boolean(tree.world),first=round+Number(!planted);
+    const gains=s.cycle.map((_,i)=>gamePulse(tree,R.omen(s,first+i)).gain);
+    return Object.entries(R.seedCards(s,2)).map(([id,card])=>{
+      const best=gains.reduce((a,b)=>feedGap(a,card.feed)<=feedGap(b,card.feed)?a:b);
+      const gap=feedGap(best,card.feed),wait=gains.findIndex(gain=>R.enough(gain,card.feed));
+      const cost=trackCost(tree,2,id),savedGap=feedGap(tree.bank,cost);
+      return {id,card,gap,wait,savedGap,missing:shortage(best,card.feed)};
+    }).sort((a,b)=>a.gap-b.gap||a.savedGap-b.savedGap||a.wait-b.wait);
+  }
   function trackButton(stage,id){
     const pinned=s.trackedSeed?.stage===stage&&s.trackedSeed.id===id;
     const name=R.seedCards(s,stage)[id].name;
@@ -479,22 +490,28 @@
     const forecasts=new Map();
     function gainAt(turn){
       const bonus=R.omen(s,turn);
-      if(!forecasts.has(bonus))forecasts.set(bonus,gamePulse(tree,bonus).gain);
-      return forecasts.get(bonus);
+      if(!forecasts.has(bonus))forecasts.set(bonus,gamePulse(tree,bonus));
+      return forecasts.get(bonus).gain;
     }
     let plantRound=round;
     if(!planted){
       const maxGap=Math.max(0,...Object.values(shortage(bank,cost)));
       const limit=round+s.cycle.length*maxGap;
       while(!R.enough(bank,cost)&&plantRound<limit){
-        const gain=gainAt(plantRound++);
-        for(const key of R.energies)bank[key]+=gain[key];
+        const bonus=R.omen(s,plantRound);
+        gainAt(plantRound++);
+        const income=collected(forecasts.get(bonus));
+        for(const key of R.energies)bank[key]+=income[key];
       }
-      if(!R.enough(bank,cost))return "Your current Pulses cannot cover the planting cost.";
+      if(!R.enough(bank,cost))return "Tap "+R.energies.filter(key=>bank[key]<cost[key]).map(cap).join(" or ")+" to find a source for the planting cost.";
     }
     const first=planted?round:plantRound+1,needed=planted?2-tree.world.pulses:2;
     const rounds=feedingRounds(gainAt,card.feed,first,needed);
-    if(!rounds.length)return "The current tree falls short in every grove bonus.";
+    if(!rounds.length){
+      const best=[...forecasts.values()].reduce((a,b)=>feedGap(a.gain,card.feed)<=feedGap(b.gain,card.feed)?a:b);
+      const gap=shortage(best.gain,card.feed);
+      return "Grow a source before "+(planted?"feeding":"planting")+". Even your best Pulse needs "+energyText(gap)+" more. Tap "+cap(R.energies.find(key=>gap[key]>0))+" to see sources.";
+    }
     const plant=planted?"":plantRound===round?"If planted this turn, ":"If you save with Pulses and plant in "+roundWord()+" "+plantRound+", ";
     return plant+(planted?"Feed":"feed")+" in "+roundWord()+(rounds.length===1?" ":"s ")+
       rounds.map(when=>when+" ("+cap(R.omen(s,when))+")").join(" and ")+".";
@@ -749,13 +766,16 @@
     const gate=stage===6&&R.expansion(s)?eternalProgress(tree,pulse,false):stage>=3?'<section class="seed-path stage-path"><b>'+milestones[stage]+'</b><p>'+
       (milestoneStatus(tree,pulse)||seedNotes[stage])+'</p></section>':"";
     const pin=trackedRecipe();
-    $("choices").innerHTML=stageButton+gate+seePurchases+Object.entries(R.seedCards(s,stage))
+    const fits=stage===2?worldFits(tree,s.round):null;
+    const recipes=fits?fits.map(fit=>[fit.id,fit.card]):Object.entries(R.seedCards(s,stage));
+    $("choices").innerHTML=stageButton+gate+seePurchases+recipes
       .filter(([id])=>stage!==2||!tree.world||id===tree.world.id).map(([id,card])=>{
         const cost=trackCost(tree,stage,id),saved=needsSaved(tree.bank,cost);
-        const missing=card.feed?shortage(pulse.gain,card.feed):shortage(tree.bank,cost);
-        const short=tokens(missing);
         const closing=stage===6&&offers.some(([key,,harvest])=>key===id&&harvest);
-        const status=closing?"Pulse & plant this turn":card.feed?(short?"Next Pulse short "+short:"Next Pulse meets the feed recipe"):
+        const fit=fits?.find(item=>item.id===id);
+        const missing=fit?.gap?fit.missing:shortage(tree.bank,cost);
+        const status=closing?"Pulse & plant this turn":fit?(fit.gap?"Grow a source · best Pulse needs "+tokens(fit.missing)+" more":
+          "Your tree can feed this seed · "+(fit.wait?"with a grove bonus":"first feed covered")):
           saved?"Still need saved "+saved:"Saved energy ready";
         const pinned=pin?.stage===stage&&pin.id===id;
         return '<details class="seed-path"'+(pinned?' open':'')+'><summary><b>'+card.name+'</b>'+
@@ -891,7 +911,8 @@
     if(tray==="paths"){
       $("trayTitle").textContent="Seed paths";
       $("regions").hidden=true;
-      $("regionIntro").textContent="Open a recipe and choose Track this seed to follow it while you grow. Tracking is free."+
+      $("regionIntro").textContent=(player.seeds===2?"Choose one seed to track for free. The closest matches to your Pulse come first. Tracking spends no energy or turn.":
+        "Open a recipe and choose Track this seed to follow it while you grow. Tracking is free.")+
         (pathStage===2&&player.seeds<2?" Worldseeds open after Skyseed.":"");
       renderSeedPaths(player,forecast.before);
       return;
@@ -1326,7 +1347,11 @@
     $("goal").classList.toggle("challenge-goal",challenge);
     $("goal").setAttribute("aria-label",challenge?"Challenge goal":"Your next seed");
     const offers=seedOffers(own,before);
-    const seedButton=offers.length?'<button id="recipes">'+(own.seeds===2?"Plan seed 3":own.seeds===6?"Choose Eternal Seed":"See seed recipes")+'</button>':"";
+    const tracked=trackedRecipe();
+    const fits=own.seeds===2&&!own.world&&!gift&&!done&&!challenge?worldFits(own,s.round):[];
+    const readyWorld=fits.find(fit=>!fit.gap&&!fit.savedGap&&(!tracked||fit.id===tracked.id));
+    const seedLabel=own.seeds===2?(readyWorld?"Plant Worldseed":"See affordable seeds"):own.seeds===6?"Choose Eternal Seed":"See seed recipes";
+    const seedButton=offers.length?'<button id="recipes">'+seedLabel+'</button>':"";
     if(opening){
       $("goal").innerHTML='<strong>Choose your starter</strong><button id="pickStarter">See draft row</button><br><small>'+
         (s.draft.picks.length?"Orrin chose "+graftName(s.draft.picks[0].id)+".":"Your pick goes straight onto your tree.")+'</small>';
@@ -1366,15 +1391,26 @@
           R.growthCount(before)>=R.awakeningTarget?"Pulse to finish the duel.":"Get eight grafts firing together.":""):
           willFeed?"Next Pulse feeds it.":"Next Pulse needs "+tokens(shortage(before.gain,world.feed))+" more. See feeding help for your next steps.")+'</small>';
       $("feedingGuide")?.addEventListener("click",()=>openTray("worlds"));
+    }else if(own.seeds===2){
+      const closest=fits[0];
+      let clue="";
+      if(closest&&!readyWorld&&!tracked){
+        const name=closest.card.name.replace(" Worldseed","");
+        if(closest.gap){
+          const key=R.energies.find(key=>closest.missing[key]>0);
+          clue=name+" is closest. Tap "+cap(key)+" to find a source for its feed.";
+        }else clue="Your tree can feed "+name+". Track it to see what to save for planting.";
+      }
+      $("goal").innerHTML='<strong>Seed 3 · Worldseed</strong>'+seedButton+
+        '<br><small>Plant with saved energy. Then make the seed’s energy on two Pulses to earn seed 3.</small>'+
+        (clue?'<br><small>'+clue+'</small>':'');
     }else{
       $("goal").innerHTML='<strong>Next · '+milestones[own.seeds]+'</strong>'+seedButton+
-        (own.seeds===2&&seedButton?'<br><small>Plant a Worldseed and feed it on two Pulses to earn seed 3.</small>':
-          !seedButton?'<br><small>'+seedSavingsHint(own,before)+'</small>':"");
+        (!seedButton?'<br><small>'+seedSavingsHint(own,before)+'</small>':"");
     }
-    const tracked=trackedRecipe();
     $("recipes")?.addEventListener("click",()=>{
       const selected=tracked?.stage===own.seeds&&R.legal(s,{type:"seed",id:tracked.id})?
-        {type:own.seeds===2?"world":"seed",id:tracked.id}:null;
+        {type:own.seeds===2?"world":"seed",id:tracked.id}:readyWorld?{type:"world",id:readyWorld.id}:null;
       openTray(seedTray(own),selected);
     });
     if(!done&&!challenge&&!opening&&!scar&&!gift&&own.seeds<target){
@@ -1393,7 +1429,8 @@
         goal.insertAdjacentHTML("beforeend",'<div class="seed-ledger" aria-label="Tracked recipe">'+
           (tracked.stage!==own.seeds?'<strong>Tracking '+change+' · after Skyseed</strong>':'')+
           trackLines(own,tracked,next,round)+(timing?'<small class="track-timing">'+timing+'</small>':'')+'</div>');
-      }else $("goal").insertAdjacentHTML("beforeend",'<button type="button" id="seedPaths">Track a seed</button>');
+      }else $("goal").insertAdjacentHTML("beforeend",'<button type="button" id="seedPaths">'+
+        (own.seeds===2&&!own.world?"Find a Worldseed for my tree":"Track a seed")+'</button>');
       $("seedPaths").onclick=()=>{openTray("paths");$("trayTitle").focus({preventScroll:true});};
     }
     if(solo){
