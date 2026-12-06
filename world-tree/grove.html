@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c21"><title>The World Tree · Twin Groves</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="grove.css?v=4"><link rel="stylesheet" href="grove-living.css?v=11"></head>
+<body class="twin-groves">
+<main id="home">
+  <div class="title-art"></div>
+  <section class="title-copy">
+    <h1>The<br><em>World Tree</em></h1>
+    <p>Grow a tree that can bring a new world to life. You and Orrin race to grow three seeds. Each new graft helps your tree make the energy for the next seed.</p>
+    <div class="title-actions">
+      <div><button id="tutorial" class="gold" aria-describedby="tutorialSummary">Play Tutorial Duel</button><small id="tutorialSummary">Play Orrin with a suggested move and its reason each turn.</small></div>
+      <div><button id="standard" aria-describedby="standardSummary">Standard Duel</button><small id="standardSummary">Play Orrin and make your own calls.</small></div>
+    </div>
+    <button type="button" id="freshStandard" class="text-button" hidden>New Standard Duel</button>
+    <a class="text-button" href="/world-tree/">Try the Living Grove</a>
+  </section>
+</main>
+<main id="match" hidden>
+  <header class="mast">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">❧</span> The World Tree <small id="matchMode"></small></div>
+    <span id="status" aria-live="polite"></span>
+    <div class="mast-actions"><button id="help" class="quiet">How to play</button><button id="menu" class="quiet">Menu</button></div>
+  </header>
+  <div class="grove-layout">
+    <section class="trees" aria-label="The two trees">
+      <article class="grove yours"><header><div class="keeper"><img src="art/player-keeper.webp" alt="" width="42" height="42"><div><h2>Your tree</h2><small id="siteYou">Spring Glade</small></div></div><span class="seed-score" id="scoreYou"></span></header><canvas id="you" role="img" aria-label="Your tree"></canvas></article>
+      <article class="grove rivals"><header><div class="keeper"><img src="art/orrin.webp" alt="" width="42" height="42"><div><h2>Orrin</h2><small id="siteOrrin">Autumn Ravine</small></div></div><span class="seed-score" id="scoreOrrin"></span></header><canvas id="orrin" role="img" aria-label="Orrin’s tree"></canvas></article>
+      <section class="stock" aria-label="Your energy reserve"><div class="watch-heading"><h2>Your energy</h2><button id="energyGuide" class="text-button">Energy guide</button></div><div id="bank"></div></section>
+      <section class="flow-panel" aria-label="Your energy chain">
+        <div class="watch-heading"><h2>Watch your tree</h2><span id="watchState">Next pulse</span></div>
+        <div id="watchHarvest" aria-label="Total energy from this pulse"></div>
+        <div id="flow" aria-label="Pulse steps"></div>
+        <p id="watchMessage"></p><div id="watchDetail"></div>
+      </section>
+    </section>
+    <section class="tending">
+      <section class="turn-loop" aria-label="Goal and turn order">
+        <div class="turn-heading"><h2>Race to three seeds</h2><button id="graftCatalog" class="text-button" aria-haspopup="dialog">All grafts and upgrades</button></div>
+        <p>Take one action per turn. Orrin moves between yours. Repeat this pattern to reach each seed.</p>
+        <ol>
+          <li><b>Pulse</b><span>Collect energy.</span></li>
+          <li><b>Grow a graft</b><span>Spend energy to improve future pulses.</span></li>
+          <li><b>Pulse again</b><span>Save up for a seed.</span></li>
+          <li><b>Grow a seed</b><span>Spend the recipe to score.</span></li>
+        </ol>
+      </section>
+      <p id="finalReply" class="reply-banner" hidden></p>
+      <section id="goal"></section>
+      <section id="forecast" aria-label="Grove forecast" hidden></section>
+      <section id="moveGuide" hidden aria-label="Tutorial move guide" aria-live="polite"></section>
+      <div id="actions"></div>
+      <p id="lastMove" aria-live="polite"></p>
+    </section>
+  </div>
+</main>
+<dialog id="restart"><form method="dialog"><h2>Start a new Standard Duel?</h2><p>This replaces your current Standard save. The next match draws new groves, wild grafts, and a Worldseed recipe.</p><div class="dialog-buttons"><button value="confirm" class="gold">Start new duel</button><button value="cancel" autofocus>Keep my duel</button></div></form></dialog>
+<dialog id="groveGuide" aria-labelledby="guideTitle"><div id="guideContent"></div></dialog>
+<script src="rules.js"></script><script src="tree.js"></script><script src="grove-rules.js?v=8"></script><script src="grove-emblems.js"></script><script src="grove-art.js?v=4"></script><script src="grove-growth.js?v=7"></script><script src="grove-guide.js?v=10"></script><script src="grove-advice.js?v=11"></script><script src="grove.js?v=11"></script>
+</body></html>

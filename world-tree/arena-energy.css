@@ -1,0 +1,105 @@
+.reserve{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;max-width:840px}
+.vial{
+  --aura:color-mix(in srgb,var(--energy) 46%,transparent);
+  min-width:0;isolation:isolate;position:relative;text-align:left;overflow:hidden;white-space:nowrap;
+  display:grid;grid-template-columns:minmax(30px,40%) minmax(0,1fr);gap:.06rem .34rem;align-items:center;
+  min-height:76px;padding:.30rem .42rem .33rem .24rem;border-color:color-mix(in srgb,var(--energy) 54%,#162823);
+  background:#172626;text-shadow:0 1px 2px #071717;
+  box-shadow:inset 0 0 0 1px #f2ffd011,0 2px 8px #081817;
+}
+.vial::before{
+  content:"";position:absolute;z-index:-1;inset:0;
+  background:linear-gradient(90deg,#121b2330 3%,#1121279e 49%,#0d1e21e9),
+    radial-gradient(ellipse at 14% 43%,var(--aura),transparent 70%),var(--tile) 36% center/cover;
+  filter:saturate(1.24);
+}
+.vial::after{content:"";position:absolute;pointer-events:none;inset:2px;border:1px solid color-mix(in srgb,var(--energy) 30%,transparent);border-radius:5px;
+  background:linear-gradient(125deg,#ffffff18,transparent 29%,transparent 82%,var(--aura));mask-image:linear-gradient(135deg,#000,transparent 47%,transparent 62%,#000)}
+.vial[data-producing="true"]{box-shadow:inset 0 0 12px color-mix(in srgb,var(--energy) 18%,transparent),0 2px 8px #081817}
+.vial[data-producing="false"] .vial-face{opacity:.74}
+.vial .vial-face{display:grid;place-items:center;position:relative;min-width:0;align-self:center;aspect-ratio:1}
+.vial-rings,.vial-sigil{position:absolute;inset:-9%;pointer-events:none}
+.vial-face::before{content:"";position:absolute;inset:-1%;border-radius:50%;background:radial-gradient(circle at 42% 48%,#13262cad 24%,transparent 70%);box-shadow:0 0 14px var(--aura)}
+.vial-sparks{position:absolute;inset:-9%;pointer-events:none;opacity:.92;z-index:2;
+  background:radial-gradient(circle at 27% 18%,#fffce9 0 1px,transparent 2px),
+    radial-gradient(circle at 67% 72%,var(--energy) 0 1px,transparent 2.4px),
+    radial-gradient(circle at 24% 64%,var(--energy) 0 .8px,transparent 2px),
+    radial-gradient(circle at 77% 31%,#fffce9 0 .7px,transparent 2px),
+    radial-gradient(circle at 51% 87%,var(--energy) 0 .8px,transparent 2px);
+  filter:drop-shadow(0 0 2px var(--energy));animation:energy-motes 7s ease-in-out infinite;
+}
+.vial-sigil{
+  z-index:1;background:var(--emblem) center/contain no-repeat;
+  filter:drop-shadow(0 0 5px var(--aura));animation:graft-light 5.8s ease-in-out infinite;
+}
+.vial-rings::before,.vial-rings::after{content:"";display:block;position:absolute;inset:8%;border-radius:50%;opacity:.78}
+.vial-rings::before{box-shadow:0 0 12px var(--aura),inset 0 0 11px var(--aura);border:1px solid var(--aura)}
+.vial-rings::after{inset:0;background:radial-gradient(circle,var(--aura),transparent 67%);animation:graft-light 4.8s ease-in-out infinite}
+.vial .vial-copy{display:grid;align-content:center;justify-items:start;color:#f7f3e8;min-width:0}
+.vial .vial-name{color:var(--energy);line-height:1.12;font-weight:700;font-size:.87rem}
+.vial strong{color:#fff8e8;line-height:1.08;font-size:1.21rem;font-variant-numeric:tabular-nums}
+.vial .vial-copy small{color:#dfede2;font-size:.69rem;line-height:1.19}
+.vial[data-energy="earth"] .vial-rings::before{border-style:dashed;animation:earth-wake 7.5s ease-in-out infinite}
+.vial[data-energy="earth"] .vial-sparks{clip-path:polygon(6% 50%,50% 7%,94% 50%,50% 93%);background:repeating-conic-gradient(from 45deg at 50% 52%,transparent 0deg 84deg,#ffe3a59e 85deg 88deg,transparent 89deg);mask-image:radial-gradient(transparent 46%,#000 71%)}
+.vial[data-energy="soul"] .vial-rings::before{border-radius:38% 62% 68% 32%;animation:soul-turn 7s linear infinite}
+.vial[data-energy="soul"] .vial-sparks{background-color:#fd9ee328;border-radius:70% 30% 72% 28%;mask-image:radial-gradient(transparent 39%,#000 72%,transparent 83%);animation-delay:-2s}
+.vial[data-energy="light"] .vial-rings::before{
+  inset:-3%;border:0;box-shadow:none;background:repeating-conic-gradient(from 9deg,var(--aura) 0deg 9deg,transparent 10deg 28deg);
+  mask-image:radial-gradient(transparent 0 34%,#000 44%,transparent 76%);animation:soul-turn 13s linear infinite;
+}
+.vial[data-energy="light"] .vial-sparks{animation-duration:4.2s;filter:drop-shadow(0 0 3px #ffe498) brightness(1.33)}
+.vial[data-energy="wind"] .vial-rings::before{border-color:transparent var(--aura) var(--energy) transparent;transform:rotate(-24deg) scaleY(.64);animation:wind-drift 4.7s ease-in-out infinite}
+.vial[data-energy="wind"] .vial-sparks{border-top:1px solid #afffceaf;border-bottom:1px solid #b6ffe687;border-radius:46%;animation:wind-drift 6s ease-in-out infinite}
+.vial[data-energy="space"] .vial-rings::before{border:1px dashed var(--energy);transform:rotate(-35deg) scaleY(.57);animation:space-orbit 7.2s linear infinite}
+.vial[data-energy="space"] .vial-rings::after{border:1px solid var(--aura);transform:rotate(35deg) scaleY(.50)}
+.vial[data-energy="time"] .vial-rings::before{border:1px dotted var(--energy);animation:time-measure 6s steps(12,end) infinite}
+.vial[data-energy="time"] .vial-rings::after{inset:19%;border:1px solid var(--aura)}
+.vial[data-energy="time"] .vial-sparks{background:repeating-conic-gradient(from 1deg,#ffd2a68f 0deg 1deg,transparent 3deg 30deg);mask-image:radial-gradient(transparent 51%,#000 53%,#000 59%,transparent 61%);animation:time-measure 12s steps(12,end) infinite}
+.vial[data-producing="false"] .vial-sparks{opacity:.44}
+.vial.flash{border-color:var(--energy);box-shadow:inset 0 0 22px var(--aura),0 0 9px var(--aura)}
+.vial.flash .vial-sigil{animation:arrival-flare .94s ease-out both}
+.vial .vial-gain{
+  position:absolute;z-index:2;top:4px;right:5px;padding:0 .24rem;border-radius:6px;background:#112024ec;
+  color:var(--energy);border:1px solid var(--aura);font-size:.76rem;animation:arrival-count .94s ease-out both;
+}
+.vial:hover:enabled{border-color:var(--energy);background:#264037}
+.energy-word{display:inline-flex;align-items:center;gap:2px}
+.energy-word::before{
+  display:inline-block;width:1.30em;height:1.30em;content:"";flex:none;
+  background:var(--emblem) center/contain no-repeat;filter:drop-shadow(0 0 2px var(--energy));
+}
+button.pulse{position:relative;isolation:isolate;overflow:hidden}
+button.pulse::after{content:"";z-index:-1;position:absolute;inset:0;background:linear-gradient(120deg,transparent 35%,#fff4ab25 49%,transparent 67%);transform:translateX(-100%);animation:pulse-sheen 7s ease-in-out infinite}
+.dock-actions button{position:relative;isolation:isolate;overflow:hidden;box-shadow:inset 0 1px 0 #e0f3ba36,0 3px 9px #0617157a}
+.dock-actions button::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 13% -14%,var(--action-light,#e0dca660),transparent 63%),
+    repeating-linear-gradient(133deg,transparent 0 7px,#e7efaf0d 7px 8px,transparent 9px 14px)}
+.dock-actions #pulse{--action-light:#d6ee8976}
+.dock-actions #grow{--action-light:#c6d78858}
+.dock-actions #flow{--action-light:#8dcee96b}
+.dock-actions small{color:#e1ebd6}
+@keyframes graft-light{50%{opacity:.68;filter:brightness(1.22) drop-shadow(0 0 8px var(--aura))}}
+@keyframes energy-motes{50%{transform:rotate(16deg) scale(1.07);opacity:.61}}
+@keyframes earth-wake{50%{transform:scale(.81) rotate(-13deg);opacity:.5}}
+@keyframes soul-turn{to{transform:rotate(360deg)}}
+@keyframes wind-drift{50%{transform:rotate(25deg) scaleY(.53) scaleX(1.13);opacity:.42}}
+@keyframes space-orbit{to{transform:rotate(325deg) scaleY(.57)}}
+@keyframes time-measure{to{transform:rotate(360deg)}}
+@keyframes pulse-sheen{0%,59%{transform:translateX(-100%)}82%,100%{transform:translateX(100%)}}
+@keyframes arrival-flare{14%{transform:scale(1.29);filter:brightness(1.74) drop-shadow(0 0 12px var(--energy))}100%{transform:scale(1)}}
+@keyframes arrival-count{0%{opacity:0;transform:translateY(10px)}21%,70%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-8px)}}
+@media(min-width:731px) and (max-width:980px){
+  .dock{flex-wrap:wrap}
+  .reserve{flex-basis:100%;max-width:none}
+  .dock-actions{margin-left:auto}
+}
+@media(max-width:730px){
+  .reserve{gap:4px;max-width:none}
+  .vial{grid-template-columns:1fr;grid-template-rows:25px auto;justify-items:center;min-height:66px;gap:0;padding:.15rem .05rem}
+  .vial .vial-face{width:26px}
+  .vial .vial-copy{justify-items:center;width:100%}
+  .vial .vial-name{font-size:.69rem}
+  .vial strong{font-size:.93rem}
+  .vial .vial-copy small{font-size:.59rem}
+  .vial .vial-gain{right:2px;top:1px;font-size:.66rem}
+}

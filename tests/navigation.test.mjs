@@ -56,6 +56,6 @@ test('JDB Games follows Websites once in every main-site Builds menu',async()=>{
 test('home asset URLs exist, and public build does not include project internals',async()=>{
   for(const [,url] of home.matchAll(/(?:src|href)="(\/assets\/[^"?]+)(?:\?[^" ]*)?"/g))assert((await stat(join(root,url))).isFile());
   const build=await readFile(join(root,'scripts/build.mjs'),'utf8');
-  assert.match(build,/\['assets',\s*'notes',\s*'yourtime'\]/);
+  assert.match(build,/\['assets',\s*'notes',\s*'yourtime',\s*'world-tree'\]/);
   assert.doesNotMatch(build,/\['_backups|\['server|\['tests/);
 });

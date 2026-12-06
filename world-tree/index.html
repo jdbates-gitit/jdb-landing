@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102321">
+  <meta name="description" content="Grow a living tree in a seven-seed strategy duel against Orrin. Chain six energies through your roots, boughs and crown.">
+  <link rel="canonical" href="https://jdb-builds.com/world-tree/">
+  <title>The World Tree · Living Grove</title>
+  <link rel="stylesheet" href="arena.css?v=27">
+  <link rel="stylesheet" href="arena-energy.css?v=3">
+  <link rel="stylesheet" href="arena-tracking.css?v=6">
+</head>
+<body>
+<main id="arenaHome">
+  <div class="home-copy">
+    <p class="eyebrow">The Living Grove</p>
+    <h1>The<br><em>World Tree</em></h1>
+  <p>Race Orrin to grow seven seeds. Pulse to collect energy. Spend it on a graft, and watch what your tree makes next time. New here? The Tutorial Duel explains each move as you play.</p>
+    <div class="specimen-picker">
+      <div><label for="treeForm">Your tree form</label><select id="treeForm" aria-describedby="formNote"><option value="">Grove-grown variety</option></select>
+      <small id="formNote">Appearance only · every build is available.</small></div>
+      <canvas id="formPreview" role="img" aria-label="Tree form preview"></canvas>
+    </div>
+    <div class="home-actions">
+      <button class="gold" id="tutorial">Play Tutorial Duel</button>
+      <button id="standard">Play Standard Duel</button>
+      <button id="draft">Play Draft Duel</button>
+      <button id="workshop">Grove Workshop</button>
+      <button id="challenge">Grove Challenges</button>
+    </div>
+    <button class="quiet" id="newStandard" hidden>New Standard Duel</button>
+    <button class="quiet" id="newTutorial" hidden>New Tutorial Duel</button>
+    <button class="quiet" id="newDraft" hidden>New Draft Duel</button>
+    <button class="quiet" id="newWorkshop" hidden>Start another workshop</button>
+    <button class="quiet" id="newChallenge" hidden>Choose another challenge</button>
+    <div class="home-tools">
+      <button type="button" class="quiet" id="resetPage" title="Reload the main menu and keep your saves">Reset page</button>
+      <button type="button" class="quiet" id="savedGames">Saved games</button>
+      <a href="grove.html">Twin Groves</a>
+      <a href="/games">Back to JDB Games</a>
+    </div>
+  </div>
+</main>
+<main id="arenaMatch" hidden>
+  <header class="mast">
+    <div class="brand">The World Tree<small id="modeLabel"></small></div>
+    <div id="turnStatus" aria-live="polite"></div>
+    <nav aria-label="Game">
+      <button id="help">How to play</button>
+      <button id="menu">Menu</button>
+    </nav>
+  </header>
+  <section id="groveScene" class="arena" aria-label="Living grove">
+    <canvas id="tree" role="img" aria-label="Your living tree"></canvas>
+    <div id="graftMarks" class="graft-marks" role="group" aria-label="Inspect seeds and grafts on the tree"></div>
+    <div class="keepers" aria-label="Keeper scores">
+      <button type="button" class="keeper" data-keeper="0" aria-pressed="true" aria-label="View your tree" aria-describedby="playerScore"><img src="art/player-keeper.webp" alt="" width="45" height="45"><span><b>Your tree</b><span id="playerScore"></span></span></button>
+    </div>
+    <div id="bonus" class="bonus"></div>
+    <button id="rivalPreview" type="button" data-keeper="1" aria-pressed="false" aria-label="View Orrin’s tree" aria-describedby="rivalScore rivalBuild">
+      <span class="rival-heading"><img src="art/orrin.webp" alt="" width="32" height="32"><span><b>Orrin</b><span id="rivalScore"></span></span><span class="expand-rival" aria-hidden="true">↗</span></span>
+      <canvas id="rivalTree" role="img" aria-label="Orrin’s live tree preview"></canvas>
+      <span id="rivalBuild"></span>
+    </button>
+    <div id="regionMarks" class="region-marks" role="group" aria-label="Inspect a part of your tree"></div>
+    <p id="vistaState" class="vista-state" hidden></p>
+  </section>
+  <div class="decision-strip">
+    <section id="rehearsal" aria-label="Free Pulse preview" hidden>
+      <div><b>Pulse preview</b><button id="endPreview" aria-label="Close Pulse preview">Close</button></div>
+      <p id="previewLine" aria-live="polite"></p>
+      <div id="previewSteps" aria-label="Preview stages"><button>Roots</button><button>Grafts</button><button>Fruit</button></div>
+    </section>
+    <section id="goal" aria-label="Your next seed"></section>
+    <section id="awakening" aria-label="Tree Awakening" hidden></section>
+    <button type="button" id="marketBadge" aria-controls="tray" hidden></button>
+    <button type="button" id="visitor" hidden>Bridge Moth</button>
+    <section id="advice" aria-label="Suggested move" hidden></section>
+    <section id="lastMove" aria-label="Last action" aria-live="polite"></section>
+  </div>
+  <footer class="dock" aria-label="Your actions and energy reserve">
+    <div id="reserve" class="reserve"></div>
+    <div class="dock-actions">
+      <button id="pulse" class="pulse"><span>Pulse</span><small>Collect energy</small></button>
+      <button id="rehearse" aria-controls="rehearsal" aria-expanded="false"><span>Preview</span><small>Try a Pulse</small></button>
+      <button id="grow" aria-expanded="false" aria-controls="tray"><span>Grow</span><small>Grafts and seeds</small></button>
+      <button id="flow" aria-expanded="false" aria-controls="tray"><span>Pulse chain</span><small>See what feeds what</small></button>
+    </div>
+  </footer>
+  <aside id="tray" aria-label="Inspect growth options" hidden>
+    <header class="tray-head"><strong id="trayTitle" tabindex="-1">Grow your tree</strong><button id="closeTray" class="quiet" aria-label="Close tree panel">Close</button></header>
+    <div id="regions" class="regions" role="group" aria-label="Growth area"></div>
+    <p id="regionIntro" class="region-intro"></p>
+    <div id="pruneControls" class="prune-controls" hidden></div>
+    <div id="engineControls" class="engine-controls" hidden></div>
+    <div id="choices" class="choices"></div>
+    <div id="preview" class="preview" hidden></div>
+  </aside>
+</main>
+<dialog id="mothDialog" aria-labelledby="mothTitle">
+  <h2 id="mothTitle">Bridge Moth</h2><p id="mothNote"></p>
+  <div id="mothActions"></div>
+  <form method="dialog"><button>Back to tree</button></form>
+</dialog>
+<dialog id="podDetail" aria-labelledby="podName">
+  <img id="podPicture" width="92" height="100" alt="">
+  <h2 id="podName"></h2><p id="podHistory"></p>
+  <form method="dialog"><button>Back to tree</button></form>
+</dialog>
+<dialog id="rules">
+  <form method="dialog"><button aria-label="Close guide">Close</button></form>
+  <h2>How to play</h2>
+  <p id="challengeRules" hidden>Use Grow and Pulse to meet the displayed goal before you run out of turns. Tap Hint if you get stuck. Any solution that meets the goal counts.</p>
+  <p id="workshopRules" hidden>Grow at your own pace. The same energy recipes apply as in a duel. The seventh seed opens more slots and you can keep playing. Tap Best Pulse to trace your strongest recorded chain.</p>
+  <p id="draftRules" hidden>Before Round 1, each keeper picks a free starter from the same row. The keeper who moves second in the duel gets first choice. Both keepers can grow any regular graft later.</p>
+  <div id="duelRules">
+  <p>Take one action per turn. <b>Pulse</b> to collect fresh energy. In <b>Grow</b>, choose an area to see the grafts you can afford now. <span id="rivalRules">Orrin moves between your turns.</span></p>
+  <ul>
+    <li><b>Rootseed</b> opens new grafts and the bridge. The fruit scar choice is free.</li>
+    <li><b>Skyseed</b> opens the crown and gives the boughs more room to grow.</li>
+    <li><b>Worldseed</b> must be planted, then fed by two of your pulses. The reserve pays to plant it. Fresh pulse output feeds it. You can lift an unripe Worldseed and reclaim its planting energy in one turn.</li>
+    <li id="awakeningRule">Awaken your tree with eight grafts firing on one Pulse.</li>
+    <li id="lateRules"><b>Canopyseed</b> is your fourth seed. Grow it after your Worldseed ripens and your tree awakens. It opens more graft slots and three Elder grafts.</li>
+    <li id="elderRules"><b>Elder Seed</b>. <span id="elderRuleCopy"></span></li>
+    <li id="extraGroveRules"><b>Groveseed</b> is your sixth seed. It opens area upgrades and adds space to grow. Fire twelve grafts together, including an area upgrade, to complete a Grand Pulse and unlock your <b>Eternal Seed</b>.</li>
+    <li id="giftRules">Skyseed and Canopyseed each grant a free gift. It adds one fresh energy to every Pulse and uses no turn or graft slot.</li>
+    <li id="pruneRules">Open any region with a graft to replace one in a single turn. Preview the production changes and pay the replacement’s regular price.</li>
+  </ul>
+  <p id="marketRules" hidden>Both keepers share the Wild Market. The first Skyseed and the first Canopyseed each reveal one new graft. Each graft can be claimed once.</p>
+  <p>Each bough uses its own fresh energy plus energy from the roots. Any bridge connects both boughs and lets the crown combine their output. Different bridges add different kinds of energy. The grove bonus adds one of this round’s energy if your tree already makes it.</p>
+  <p>Use <b>Preview</b> to try a Pulse for free. Follow the roots, grafts, and fruit, then close it to choose your turn. Tap a seed on a branch to see what you earned. Tap a graft for its inputs and output. <b>Pulse chain</b> shows what feeds each graft and what a resting graft still needs.</p>
+  <p>Choose <b>Track a seed</b>, open a recipe, then tap <b>Track this seed</b>. Your goal shows the reserve and fresh energy it needs. In <b>Grow</b>, preview a graft to compare buying it with pulsing now. Tap the tracked seed’s name to switch recipes or stop tracking.</p>
+  <p id="replyRules">If the starting keeper finishes first, the other keeper gets one final turn to tie.</p>
+  </div>
+  <p id="engineRules" hidden>Open <b>Grow → Specialize</b> after Skyseed to evolve a graft in its current slot. In <b>Grow → Channels</b>, give a graft access to one unit of fresh energy from one named graft in another area. A channel uses no slot and adds no energy to your reserve on its own. You can have one channel per tree.</p>
+  <div id="energyGuide"></div>
+</dialog>
+<dialog id="challengePicker" aria-labelledby="challengeTitle">
+  <form method="dialog"><button aria-label="Close grove challenges">Close</button></form>
+  <h2 id="challengeTitle">Grove Challenges</h2>
+  <p>Solve a short puzzle with a tree that’s already growing.</p>
+  <div id="challengeChoices" class="choices"></div>
+</dialog>
+<dialog id="lessonPicker" aria-labelledby="lessonTitle">
+  <form method="dialog"><button aria-label="Close tutorial routes">Close</button></form>
+  <h2 id="lessonTitle">Choose a tutorial route</h2>
+  <p>Each guide builds a different tree against Orrin, all the way to the seventh seed.</p>
+  <div id="lessonChoices" class="choices"></div>
+</dialog>
+<dialog id="workshopPicker" aria-labelledby="workshopTitle">
+  <form method="dialog"><button aria-label="Close workshop choices">Close</button></form>
+  <h2 id="workshopTitle">Start a Grove Workshop</h2>
+  <p>Build freely at your own pace. Your workshop has its own save.</p>
+  <div id="workshopChoices" class="choices">
+    <button type="button" class="choice" data-workshop="sapling"><img src="art/energy-earth.webp" alt=""><span class="choice-body"><b>Start from a sapling</b><small>Grow every graft and seed yourself.</small></span></button>
+    <button type="button" class="choice" data-workshop="sky"><img src="art/energy-space.webp" alt=""><span class="choice-body"><b>Start at Skyseed</b><small>Three starter grafts and some saved energy. Try crown grafts, specializations, and channels right away.</small></span></button>
+  </div>
+</dialog>
+<dialog id="restart">
+  <h2 id="restartTitle">Start a new duel?</h2>
+  <p id="restartCopy">This replaces your current Living Grove save.</p>
+  <form method="dialog"><button value="cancel">Keep playing</button><button id="restartCommit" value="confirm" class="gold">Start new duel</button></form>
+</dialog>
+<dialog id="saveManager" aria-labelledby="saveManagerTitle" aria-describedby="saveManagerCopy">
+  <form method="dialog"><button aria-label="Close saved games">Close</button></form>
+  <h2 id="saveManagerTitle" tabindex="-1">Saved games</h2>
+  <p id="saveManagerCopy">Manage Living Grove saves stored in this browser.</p>
+  <p id="saveStatus" role="status"></p>
+  <ul id="saveList" class="save-list" aria-label="Saved Living Grove games"></ul>
+  <button type="button" id="deleteAllSaves" class="danger" hidden>Delete all saves</button>
+</dialog>
+<dialog id="deleteSaveConfirm" aria-labelledby="deleteSaveTitle" aria-describedby="deleteSaveCopy">
+  <h2 id="deleteSaveTitle"></h2>
+  <p id="deleteSaveCopy"></p>
+  <form method="dialog">
+    <button value="cancel" autofocus>Keep saves</button>
+    <button id="deleteSaveCommit" class="danger" value="delete">Delete save</button>
+  </form>
+</dialog>
+<dialog id="plantDecision" aria-labelledby="plantDecisionTitle">
+  <h2 id="plantDecisionTitle">Choose your Worldseed turn</h2>
+  <p id="plantBudget"></p>
+  <p id="plantFeeds"></p>
+  <div class="decision-actions">
+    <button id="lessonPlant">Plant now</button>
+    <button id="lessonPulse">Pulse for energy</button>
+    <button id="lessonGrow">Browse grafts</button>
+  </div>
+  <form method="dialog"><button>Back to tree</button></form>
+</dialog>
+<dialog id="liftConfirm" aria-labelledby="liftTitle">
+  <h2 id="liftTitle">Lift Worldseed?</h2>
+  <p id="liftCopy"></p>
+  <form method="dialog"><button value="keep">Keep Worldseed</button><button value="lift" class="gold">Lift Worldseed</button></form>
+</dialog>
+<script src="rules.js"></script><script src="tree.js"></script><script src="arena-rules.js?v=27"></script>
+<script src="grove-emblems.js?v=2"></script><script src="arena-effects.js?v=3"></script><script src="arena-nature.js?v=2"></script><script src="arena-wood.js?v=6"></script><script src="arena-botany.js?v=4"></script><script src="arena-specimens.js?v=2"></script><script src="arena-flora.js?v=2"></script><script src="arena-art.js?v=27"></script><script src="arena.js?v=45"></script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+(() => {
+  "use strict";
+  const {path,curve,stroke,orb}=TreeArt;
+  const noise=n=>{const v=Math.sin(n*51.71+8.6)*7354.17;return v-Math.floor(v);};
+  const tau=2*Math.PI;
+  function leaf(c,x,y,dx,dy,w,shade,light){
+    const length=Math.hypot(dx,dy)||1,nx=-dy*w/length,ny=dx*w/length;
+    c.beginPath();c.moveTo(x,y);
+    c.quadraticCurveTo(x+dx*.35+nx,y+dy*.35+ny,x+dx,y+dy);
+    c.quadraticCurveTo(x+dx*.6-nx,y+dy*.6-ny,x,y);c.fillStyle=shade;c.fill();
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+dx*.39+nx*.35,y+dy*.39+ny*.35,x+dx,y+dy);
+    c.quadraticCurveTo(x+dx*.36+nx,y+dy*.36+ny,x,y);c.fillStyle=light;c.fill();
+  }
+  // Fine roots divide again where the woody roots meet the ground.
+  function rootBed(c,shape,form,seed,vigor,front){
+    for(const [i,line] of shape.roots.entries()){
+      const side=i%2?1:-1;
+      for(let j=0;j<(front?5:9);j++){
+        const n=seed+i*253+j*17,start=path(line,.25+.70*noise(n)),span=(10+noise(n+2)*30)*(1+vigor);
+        if(front){
+          const [x,y]=start;
+          for(let k=0;k<5;k++){
+            const dx=(noise(n+k*9)-.5)*14,dy=noise(n+k*4)*4;
+            leaf(c,x+dx,y+dy,dx*.45,-2-noise(n+k)*6,1.4,"#435637",form.canopy[3]);
+          }
+        }else{
+          const end=[start[0]+side*span,start[1]+2+noise(n+9)*13];
+          const cord=curve(start,[start[0]+side*span*.53,start[1]-4],[end[0]-side*span*.15,end[1]+6],end);
+          stroke(c,cord,form.bark==="silver"?"#767969":"#715a49",1.2+vigor*.7);
+          for(let k=1;k<=3;k++){
+            const a=path(cord,k*.24),b=[a[0]+side*(4+k*2),a[1]+(k%2?1:-1)*(3+k)];
+            stroke(c,curve(a,[a[0]+side*4,a[1]],b,b),"#9d8970",.68);
+          }
+        }
+      }
+    }
+  }
+  const habits={
+    willow:"catkin",weeping:"catkin",corkscrew:"curl",oak:"oak",liveoak:"oak",birch:"birch",
+    maple:"keys",cedar:"cone",cypress:"cone",coral:"claw",wisteria:"raceme"
+  };
+  function bindBridge(c,line,key,seed,vigor){
+    const vine=line.map(([x,y],i)=>{
+      const t=i/(line.length-1),wave=Math.sin(t*Math.PI*10+seed)*Math.sin(t*Math.PI);
+      return [x+wave*1.6,y+wave*(3+vigor*3)+1];
+    });
+    stroke(c,vine,"#4d6645",2.4);stroke(c,vine.slice(2,-2),"#9eaf65",.80);
+    for(let i=1;i<11;i++){
+      const n=seed+i*23,[x,y]=path(vine,i/12),sign=i%2?1:-1;
+      leaf(c,x,y,sign*(5+noise(n)*6),-5-noise(n+2)*5,2.4,"#386f54","#9fbe78");
+      if(i%4===0){
+        const bud=curve([x,y],[x+2,y+4],[x+4,y+7],[x+5,y+6]);
+        stroke(c,bud,"#798b52",1);orb(c,...path(bud,1),1.8,ArenaRules.colors[key]);
+      }
+    }
+  }
+  // Flowering shoots have a woody origin and rotate around their attachment.
+  function shoots(c,shape,form,seed,vigor,time,compact){
+    const kind=habits[form.id];if(!kind)return;
+    const length=10+vigor*13;
+    for(const [i,line] of Object.values(shape.boughs).entries()){
+      const side=i?1:-1;
+      for(let j=0;j<(compact?2:3);j++){
+        const n=seed+i*97+j*37,at=path(line,.33+j*.24+noise(n)*.08);
+        c.save();c.translate(...at);c.scale(side,1);
+        c.rotate(Math.sin(time*.85+n)*.048);
+        const drop=["raceme","catkin","birch","keys"].includes(kind),dx=length*(.45+noise(n+5)*.4),dy=length*(drop?.8:-.7);
+        const twig=curve([0,0],[dx*.33,-length*.32],[dx,dy*.42],[dx,dy]);
+        stroke(c,twig,"#57513b",1.85);stroke(c,twig.slice(4,26),form.canopy[3],.78);
+        for(let k=1;k<=3;k++){
+          const [x,y]=path(twig,k*.24);
+          leaf(c,x,y,(k%2?1:-1)*length*.42,drop?length*.32:-length*.31,kind==="oak"?3.4:1.9,form.canopy[1],form.canopy[4]);
+        }
+        if(kind==="claw"||kind==="keys"){
+          for(const hand of [-1,1])leaf(c,dx,dy,hand*length*.41,(kind==="claw"?-1:1)*length*.59,4,
+            kind==="claw"?"#ac2747":"#a94845",kind==="claw"?"#ff8551":"#ffb67c");
+        }else if(kind==="curl"){
+          const coil=Array.from({length:23},(_,k)=>{const t=k/22;return [dx+Math.sin(t*8)*4,dy-t*length*.6+Math.cos(t*8)*2-2];});
+          stroke(c,coil,"#dbbb72",1.5);
+        }else if(kind==="oak"){
+          leaf(c,dx,dy,2,10,5,"#80603c","#c9a66b");orb(c,dx,dy,3.1,"#697455");
+        }else{
+          const tones=kind==="raceme"?["#77548d","#e0a8e9"]:kind==="cone"?["#884735","#e3a068"]:
+            kind==="birch"?["#a27a3f","#eac679"]:["#838f66","#f2e5a7"];
+          for(let k=0;k<9;k++){
+            const x=dx+Math.sin(k*.32)*1.8,y=dy+k*length*.063,w=(1.5+Math.sin((k+1)*Math.PI/10)*2);
+            leaf(c,x,y,(k%2?1:-1)*w,3.8,w*.65,tones[0],tones[1]);
+          }
+        }
+        c.restore();
+      }
+    }
+  }
+  const pods=Array.from({length:7},(_,i)=>{
+    const image=new Image();image.onload=()=>dispatchEvent(new Event("arena-art-ready"));image.src=seedFile(i);return image;
+  });
+  function seedFile(i){return "art/seed-pod-"+(i+1)+".webp";}
+  function seedSite(shape,i,compact){
+    const side=i%2?1:-1,line=shape.boughs[side<0?"west":"east"];
+    const at=path(line,.25+Math.floor(i/2)*.20+(side>0?.035:0));
+    const scale=(compact?1.13:1)*(.86+Math.min(1,shape.height/470)*.30);
+    const dx=side*(10+(i%3)*2)*scale,dy=(20+Math.floor(i/2)%2*8)*scale;
+    return {at,side,scale,dx,dy};
+  }
+  function seeds(c,tree,shape,compact,time,lit,unfurl){
+    for(let i=0;i<Math.min(7,tree.seeds);i++){
+      const {at,side,scale,dx,dy}=seedSite(shape,i,compact);
+      const u=i===tree.seeds-1?unfurl:1;
+      c.save();c.translate(...at);c.scale(u,u);
+      const stalk=[dx*.46,dy*.26];
+      const spur=curve([0,0],[dx*.24,-1],[stalk[0],dy*.12],stalk);
+      stroke(c,spur,"#5b5039",4.2*scale);stroke(c,spur.slice(3,25),"#baa276",1.3*scale);
+      c.translate(...stalk);c.rotate(Math.sin(time*.78+i*1.67)*.055);c.translate(-stalk[0],-stalk[1]);
+      const stem=curve(stalk,[dx*.77,dy*.36],[dx*1.1,dy*.65],[dx,dy]);
+      stroke(c,stem,"#516144",2.7*scale);stroke(c,stem.slice(2,27),"#b9b87a",.95*scale);
+      const [x,y]=path(stem,.55);leaf(c,x,y,side*8*scale,-6*scale,2.5*scale,"#3b6046","#a2b96b");
+      if(lit)TreeArt.halo(c,dx,dy+9*scale,22*scale,"#e8d68d66");
+      const image=pods[i],size=31*scale;
+      if(image.complete&&image.naturalWidth){
+        const w=size*image.naturalWidth/image.naturalHeight;c.drawImage(image,dx-w/2,dy-.8*scale,w,size);
+      }else leaf(c,dx,dy,0,size*.73,size*.32,"#734d34","#e3b96a");
+      for(const sign of [-1,1])leaf(c,dx,dy-1.5*scale,sign*3.4*scale,3.6*scale,1.25*scale,"#607343","#9aa565");
+      c.restore();
+    }
+  }
+  function graftFile(key){return "art/graft-organ-"+key+".webp";}
+  const foliage=new Map();
+  function foliageFile(id){return "art/foliage-spray-"+id+".webp";}
+  function foliageSpray(c,id,at,height,angle,side){
+    let img=foliage.get(id);
+    if(!img){
+      img=new Image();img.onload=()=>dispatchEvent(new Event("arena-art-ready"));img.src=foliageFile(id);
+      foliage.set(id,img);
+    }
+    if(!img.complete||!img.naturalWidth)return;
+    const w=height*img.naturalWidth/img.naturalHeight;
+    c.save();c.translate(...at);c.rotate(angle);c.scale(-side,1);
+    c.drawImage(img,-w*.90,-height,w,height);c.restore();
+  }
+  const organs=Object.fromEntries([...ArenaRules.energies,"moss","bud"].map(key=>{
+    const image=new Image();image.onload=()=>dispatchEvent(new Event("arena-art-ready"));image.src=graftFile(key);return [key,image];
+  }));
+  function graft(c,key,x,y,height,angle=0,widthScale=1){
+    const image=organs[key];
+    if(!image?.complete||!image.naturalWidth)return false;
+    c.save();c.translate(x,y);c.rotate(angle);c.scale(widthScale,1);
+    const width=height*image.naturalWidth/image.naturalHeight;
+    c.drawImage(image,-width/2,-height,width,height);c.restore();return true;
+  }
+  function foot(c,shape,seed,mature,form){
+    for(const [i,root] of shape.roots.entries()){
+      const [x,y]=path(root,.19+noise(seed+i*37)*.48),size=9+mature*13+noise(seed+i)*5;
+      graft(c,"moss",x,y+2,size,(i%2?1:-1)*.08,i%2?1:-1);
+    }
+    const low=path(shape.trunk,.018),h=12+mature*22;
+    graft(c,"moss",low[0]+(form.spread-1)*4,low[1]+4,h,-.035);
+  }
+  window.ArenaFlora={rootBed,shoots,seeds,seedFile,seedSite,graftFile,graft,foot,foliageFile,foliageSpray,bindBridge};
+})();

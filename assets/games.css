@@ -21,3 +21,15 @@
 }
 .game-card[data-game=fifth-shrine]{--accent:#efd18c;--surface:#192a3d}
 .game-card[data-game=fifth-shrine] .game-art img{object-position:50% 37%}
+
+.game-card[data-game=world-tree]{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);--surface:#182e29;--accent:#f4d49b;border-color:#81956f;background:radial-gradient(ellipse at 95% 25%,#304633,var(--surface) 74%)}
+.game-card[data-game=world-tree] .game-art{height:100%;min-height:300px}
+.game-card[data-game=world-tree] .game-art img{position:absolute;inset:0}
+.game-card[data-game=world-tree] .game-art:after{background:linear-gradient(90deg,transparent 85%,#182e294d)}
+.game-card[data-game=world-tree] .game-copy{justify-content:center;padding:clamp(24px,3.5vw,46px)}
+.game-card[data-game=world-tree] h2{font-size:clamp(36px,3.6vw,52px);line-height:1.02}
+.game-card[data-game=world-tree] .game-action{margin-top:22px}
+.game-art{height:clamp(200px,19vw,255px)}
+.game-copy .game-action{margin-top:auto}.game-copy>p:last-of-type{margin-bottom:20px}
+.game-card[data-game=moonstone-foundry]{--accent:#e1c5ed;--surface:#28263a}
+@media(max-width:700px){.game-card[data-game=world-tree]{display:flex}.game-card[data-game=world-tree] .game-art{min-height:0;height:clamp(180px,55vw,315px)}.game-card[data-game=world-tree] .game-copy{padding:20px 22px 24px}.game-art{height:clamp(160px,48vw,240px)}}

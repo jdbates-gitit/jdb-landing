@@ -7,5 +7,5 @@ await rm(out,{recursive:true,force:true});
 await mkdir(out,{recursive:true});
 for(const entry of await readdir(root,{withFileTypes:true})) {
  if(entry.isFile() && (/\.(html|pdf)$/i.test(entry.name)||['_headers','_redirects','_routes.json','robots.txt','favicon.ico'].includes(entry.name))) await copyFile(join(root,entry.name),join(out,entry.name));
- if(entry.isDirectory() && ['assets','notes','yourtime'].includes(entry.name)) await cp(join(root,entry.name),join(out,entry.name),{recursive:true});
+ if(entry.isDirectory() && ['assets','notes','yourtime','world-tree'].includes(entry.name)) await cp(join(root,entry.name),join(out,entry.name),{recursive:true});
 }

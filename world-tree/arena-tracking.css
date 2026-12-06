@@ -1,0 +1,44 @@
+.seed-ledger{display:grid;gap:.12rem;margin:.26rem 0 .18rem;padding-left:.55rem;border-left:2px solid #d9c987}
+.seed-ledger small,.track-compare small{display:block;font-size:.8rem;line-height:1.35}
+.seed-ledger b,.track-compare small b{margin-right:.25em;color:#ebdcb4;font-weight:650}
+.seed-ledger .track-timing{color:#c1e7d7}
+#goal .tracked-name{margin-left:0;color:#ffdf9b;font-weight:700;border-color:#91aa7f85;background:#254339}
+#goal .tracked-name span{font-size:1.05em;margin-left:.15em}
+.track-recipe{justify-self:start}
+.track-label{margin-left:.55em;color:#bfe8d4;font-size:.76rem}
+.track-compare{margin:.2rem 0;border-block:1px solid #66857773}
+.track-compare summary{padding:.45rem .08rem;color:#f2dfa9;cursor:pointer;font-weight:650}
+.track-compare>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .7rem;padding:.15rem 0 .55rem}
+.track-compare p{display:grid;align-content:start;gap:.18rem;line-height:1.35}
+.track-compare p strong{font-size:.85rem;color:#c5f1d7}
+.preview:has(.track-compare[open]){position:static}
+@media(max-width:730px){
+  #goal:has(.seed-ledger){flex-basis:100%}
+  #goal .seed-ledger{margin:.22rem 0}
+  .seed-path .track-recipe,.track-compare summary{min-height:40px}
+  #arenaMatch:has(.seed-ledger,#findAreaUpgrades){grid-template-rows:auto minmax(214px,1fr) auto auto}
+  #arenaMatch:has(.lesson-options,.lesson-result){grid-template-rows:auto minmax(145px,1fr) auto auto}
+}
+@media(max-width:730px) and (min-height:540px){
+  #arenaMatch:has(.seed-ledger) #tray{top:clamp(210px,40svh,320px);max-height:min(53svh,calc(100svh - clamp(210px,40svh,320px) - 132px))}
+}
+@media(max-width:360px){.track-compare>div{grid-template-columns:1fr}}
+.world-choice img{object-fit:contain}
+@media(max-width:730px){
+  #arenaMatch:has(#visitor:not([hidden])),#arenaMatch:has(#rehearsal:not([hidden])){
+    grid-template-rows:auto minmax(195px,1fr) auto auto;
+  }
+}
+.decision-strip:has(#rehearsal:not([hidden]))>:not(#rehearsal){display:none}
+#rehearsal{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1rem;flex:1;color:#f2f0db}
+#rehearsal div{display:flex;align-items:center;gap:.4rem}
+#rehearsal b{flex:1;color:#f5d49b}
+#rehearsal p{font-size:.94rem;margin:.4rem 0}
+#rehearsal button{padding:.35rem .65rem}
+#previewSteps button[aria-pressed=true]{color:#fff3c4;border-color:#e1c887;background:#3e6053}
+#mothActions{display:grid;gap:.45rem;margin:.7rem 0}
+@media(max-width:730px){.dock-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.dock-actions button{padding:.32rem .3rem}.dock-actions button span{font-size:.94rem}#rehearsal{grid-template-columns:1fr;gap:.2rem}#rehearsal button{min-height:32px}}
+button.pod-mark{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);background:transparent;border:0;box-shadow:none;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;touch-action:manipulation}
+button.pod-mark:is(:hover,:focus-visible):enabled{background:#d5c7861c;outline:1px solid #fbda81}
+#podDetail{max-width:min(23rem,88vw);text-align:center}#podPicture{object-fit:contain}
+img[src*="seed-pod-"],img[src*="graft-organ-"]{object-fit:contain;background:radial-gradient(ellipse,#2c433d,#122c2c)}
