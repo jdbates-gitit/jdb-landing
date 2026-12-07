@@ -650,7 +650,7 @@
       (planted?"Next feeding pulse":"First feed after planting")+
       '</th></tr></thead><tbody>'+rows+'</tbody></table>'+short+early+timing+why+trackButton(2,id)+
       (canPlant?'<button id="commit" class="'+(freshEnough?"gold":"quiet")+'">'+
-        (freshEnough?(clear?"Plant ":"Plant now · feed later · "):"Plant anyway · ")+world.name+'</button>':"")+recovery+'</section>';
+        (freshEnough?"Plant ":"Plant anyway · ")+world.name+'</button>':"")+recovery+'</section>';
   }
   function renderWorlds(current,offers,refund){
     const tree=s.trees[0];
@@ -1414,8 +1414,8 @@
           seedLabel="Plant "+name;
           worldTiming="Your next two Pulses after planting will feed it.";
         }else{
-          seedLabel="Plant for later";
-          worldTiming=name+" feeds on "+roundWord()+"s "+readyWorld.feeds.join(" and ")+". "+
+          seedLabel="Plant "+name+" now";
+          worldTiming="With this tree, Pulse on "+roundWord()+"s "+readyWorld.feeds.join(" and ")+" to earn seed 3. "+
             readyWorld.shortKeys.map(energyLink).join(" ");
         }
       }
@@ -1457,6 +1457,10 @@
       const gain=round===s.round?before.gain:gamePulse(own,R.omen(s,round)).gain;
       const willFeed=R.enough(gain,world.feed);
       if(own.world.pulses===1&&willFeed)worldTiming="1 of 2 feeds · Pulse now to earn seed 3.";
+      if(!willFeed&&own.world.pulses<2){
+        const next=feedingRounds(turn=>gamePulse(own,R.omen(s,turn)).gain,world.feed,round+1,2-own.world.pulses);
+        if(next.length)worldTiming="With this tree, Pulse on "+roundWord()+(next.length>1?"s ":" ")+next.join(" and ")+" to earn seed 3.";
+      }
       $("goal").innerHTML='<strong>'+world.name+' · '+own.world.pulses+' / 2 fed</strong>'+
         (own.world.pulses<2?'<button id="feedingGuide">Feeding help</button>':"")+'<br><small>'+
         (own.world.pulses===2?"Worldseed ripe. "+(awakening&&!own.awakened?
