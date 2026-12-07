@@ -81,6 +81,16 @@
       }
     }else if(id==="coral"){
       const red=["#901f36","#bc2638","#e23937","#fa5538","#ff8953","#ffc086"];
+      // Trifoliate leaf fans frame the scarlet flower spikes.
+      for(let j=0;j<7;j++){
+        const side=j%2?1:-1,x=100+side*(14+noise(j+3)*55),y=126-noise(j+76)*59;
+        stroke(c,[[100,145],[100+side*14,131],[x,y]],"#526847",2.1);
+        for(const angle of [-.9,0,.9]){
+          const a=-1.45+side*.5+angle,dx=Math.cos(a)*26,dy=Math.sin(a)*26;
+          leaf(c,x,y,dx,dy,12,["#296548","#45905b","#85aa62"][j%3]);
+          stroke(c,[[x,y],[x+dx*.84,y+dy*.84]],"#b0cb8099",1.15);
+        }
+      }
       for(let j=0;j<3;j++){
         const x=57+j*38,y=114+noise(j+11)*26;
         stroke(c,[[100,150],[x,y+1],[x+8,y-34]],"#714938",2.5);
@@ -167,7 +177,7 @@
         add(line,(1.2+vigor*(id==="liveoak"?14:6))*(1.2-.58*t),n);
         for(let k=0;k<4;k++){
           const fraction=.43+k*.18,at=path(line,fraction);
-          const size=h*(.64+.42*vigor)*(id==="weeping"?(.36+.24*u):id==="liveoak"?(.37+.19*u):id==="coral"?(.24+.14*u):(.15+.095*u));
+          const size=h*(.64+.42*vigor)*(id==="weeping"?(.36+.24*u):id==="liveoak"?(.37+.19*u):id==="coral"?(.34+.18*u):(.15+.095*u));
           spray(at,size*(.77+k*.075),n+k,side*(random(n+k)-.38)*(id==="weeping"?.22:.56));
         }
       }

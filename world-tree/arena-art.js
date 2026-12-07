@@ -363,6 +363,10 @@
       const sy=h/extent;
       return {w,h,x:w*.50,y:h*.80,sx:Math.min(w/Math.max(540,width+84),sy*1.44),sy};
     }
+    if(w<=730){
+      const sy=Math.min((h-58)/Math.max(310,canopyHeight*1.18+68),w/405);
+      return {w,h,x:w*.50,y:h-51-Math.min(43,sy*40),sx:Math.min(w/Math.max(420,width+78),sy*1.30),sy};
+    }
     const sy=Math.min(h/Math.max(531,(canopyHeight+79)/.77),w/560);
     return {w,h,x:w*.50,y:h*.80,sx:Math.min(w/Math.max(1080,width+114),sy*1.85),sy};
   }
@@ -661,6 +665,9 @@
     const id=entry.id,output=outputFor(entry),key=Object.keys(output)[0],color=R.colors[key];
     c.save();
     c.translate(...at);
+    const socket=curve([-radius*.40,2],[-radius*.26,-radius*.17],[radius*.26,-radius*.17],[radius*.40,2]);
+    stroke(c,socket,"#455843",Math.max(1.4,radius*.19));
+    stroke(c,socket.slice(3,-3),color+"ac",Math.max(.8,radius*.065));
     if(id==="moth")icon(c,"moth",radius*.20,-radius*.52,radius*.63,time);
     else if(R.grafts[id].region==="bridge"){
       orb(c,0,0,radius*.28,open>.3?color:"#797560");
@@ -812,6 +819,7 @@
         c.restore();
       }
     }
+    ArenaFlora.branchFans(c,shape,form,seed,mature);
     const trunkWidth=(8+mature*(35+richRoots*1.8))*(1+shape.habit.heart*.42+shape.habit.aurora*.15)*form.spread*(form.art?ArenaSpecimens.profiles[form.id].girth:1);
     if(mature>.16)for(const [i,root] of shape.buttresses.entries()){
       const arch=3+mature*(8+.45*trunkWidth)+shape.habit.heart*5;

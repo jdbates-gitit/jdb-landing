@@ -39,6 +39,52 @@
     willow:"catkin",weeping:"catkin",corkscrew:"curl",oak:"oak",liveoak:"oak",birch:"birch",
     maple:"keys",cedar:"cone",cypress:"cone",coral:"claw",wisteria:"raceme"
   };
+  // Broad light-facing sprays read as a silhouette even at phone scale.
+  // Painted into the same cached layer as the branch that carries them.
+  function branchFans(c,shape,form,seed,mature){
+    const kind=habits[form.id],tones=form.canopy;
+    // Layer the upper crown around the leader: airy tiers for cedar, hanging
+    // racemes for wisteria, and broad shoulders on the deciduous trees.
+    if(!form.art){
+      const tiers=kind==="cone"?5:3;
+      for(let k=0;k<tiers;k++)for(const side of [-1,1]){
+        const base=path(shape.trunk,.62+k*.30/tiers),t=k/tiers,h=shape.height;
+        const span=h*(1-t*.62)*(.18+.05*noise(seed+k)),droop=kind==="raceme"||kind==="catkin";
+        const tip=[base[0]+side*span,base[1]-h*(kind==="cone"?.045:.12)];
+        const twig=curve(base,[base[0]+side*span*.4,base[1]-h*.09],[tip[0]-side*span*.2,tip[1]-h*.05],tip);
+        stroke(c,twig,tones[1],1.8+mature*2);
+        for(let j=1;j<=3;j++){
+          const join=path(twig,j/3),size=h*(.10+.025*j+.055*mature);
+          foliageSpray(c,form.id,join,size,side*(droop?1.74:.52),side);
+        }
+      }
+    }
+    for(const [i,bough] of Object.values(shape.boughs).entries()){
+      const side=i?1:-1,count=3+Math.floor(mature*3);
+      for(let j=0;j<count;j++){
+        const n=seed+i*71+j*19,at=path(bough,.22+j*.71/(count-1));
+        const span=shape.height*(.10+.07*noise(n)),hang=kind==="catkin"||kind==="raceme";
+        const tip=[at[0]+side*span,at[1]+span*(hang?.83:-.72)];
+        const line=curve(at,[at[0]+side*span*.22,at[1]-span*.28],[tip[0],tip[1]-span*.29],tip);
+        stroke(c,line,tones[1],2.2);stroke(c,line.slice(4),tones[3],.85);
+        const needles=kind==="cone",points=needles?15:7;
+        for(let k=1;k<=points;k++){
+          const t=k/(points+1),[x,y]=path(line,t),size=span*(.20+.20*Math.sin(t*Math.PI));
+          for(const sign of [-1,1]){
+            const dx=side*size*(.42+sign*.68),dy=size*(hang?.95:sign*.64-.35);
+            const broad=kind==="claw"||kind==="oak"||kind==="birch"||kind==="keys";
+            leaf(c,x,y,dx,dy,size*(needles?.10:broad?.32:.14),tones[1+k%2],tones[3+k%2]);
+            if(kind==="keys"||kind==="oak")leaf(c,x+dx*.3,y+dy*.3,dx*.43-sign*3,dy*.38-2,size*.17,tones[2],tones[3]);
+          }
+          if(kind==="raceme")orb(c,x,y+size*.48,size*(.23+.14*(1-t)),k%2?"#bc92d6":"#e8c0ed");
+        }
+        if(kind==="curl"||kind==="birch"){
+          const tassel=curve(tip,[tip[0]+6,tip[1]+4],[tip[0]-8,tip[1]+11],[tip[0]-2,tip[1]+17]);
+          stroke(c,tassel,kind==="birch"?"#d6b875":"#dfba6e",kind==="birch"?3.5:1.6);
+        }
+      }
+    }
+  }
   function bindBridge(c,line,key,seed,vigor){
     const vine=line.map(([x,y],i)=>{
       const t=i/(line.length-1),wave=Math.sin(t*Math.PI*10+seed)*Math.sin(t*Math.PI);
@@ -128,6 +174,8 @@
       const stem=curve(stalk,[dx*.77,dy*.36],[dx*1.1,dy*.65],[dx,dy]);
       stroke(c,stem,"#516144",2.7*scale);stroke(c,stem.slice(2,27),"#b9b87a",.95*scale);
       const [x,y]=path(stem,.55);leaf(c,x,y,side*8*scale,-6*scale,2.5*scale,"#3b6046","#a2b96b");
+      // Paired sepals cup the pod where the stem joins its shell.
+      for(const sign of [-1,1])leaf(c,dx,dy+2*scale,sign*(6+i*.35)*scale,-(5+i*.25)*scale,2.4*scale,"#385b49","#b1bd78");
       if(lit)TreeArt.halo(c,dx,dy+9*scale,22*scale,"#e8d68d66");
       const image=pods[i],size=31*scale;
       if(image.complete&&image.naturalWidth){
@@ -169,5 +217,5 @@
     const low=path(shape.trunk,.018),h=12+mature*22;
     graft(c,"moss",low[0]+(form.spread-1)*4,low[1]+4,h,-.035);
   }
-  window.ArenaFlora={rootBed,shoots,seeds,seedFile,seedSite,graftFile,graft,foot,foliageFile,foliageSpray,bindBridge};
+  window.ArenaFlora={branchFans,rootBed,shoots,seeds,seedFile,seedSite,graftFile,graft,foot,foliageFile,foliageSpray,bindBridge};
 })();

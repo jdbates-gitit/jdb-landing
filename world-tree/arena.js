@@ -146,6 +146,8 @@
     $("deleteSaveConfirm").showModal();
   }
   function enter(mode,restart=false,lessonId=null){
+    $("groveDetails").setAttribute("aria-expanded","false");
+    $("groveDetails").textContent="Grove details";
     const previous=restart?null:read(mode);
     if(mode==="tutorial"&&previous?.winner!==null&&!lessonId){$("lessonPicker").showModal();return;}
     if(mode==="challenge"&&previous?.winner!==null&&!lessonId){$("challengePicker").showModal();return;}
@@ -1306,6 +1308,12 @@
     $("budPayoff").textContent=unlock?"Harvesting lets you buy "+unlock+" this turn.":"Harvesting takes your saved "+cap(kind)+" from "+own.bank[kind]+" to "+bank[kind]+".";
     $("budDialog").showModal();
   }
+  $("groveDetails").onclick=()=>{
+    const open=$("groveDetails").getAttribute("aria-expanded")!=="true";
+    $("groveDetails").setAttribute("aria-expanded",String(open));
+    $("groveDetails").textContent=open?"Hide details":"Grove details";
+    draw();updateMarks();
+  };
   $("budOffer").onclick=openBuds;
   $("budHarvest").onclick=()=>{
     $("budDialog").close();
@@ -1338,6 +1346,7 @@
     mothPerch=flights[0]?.target;
     $("visitor").hidden=!solo&&!standardMoth;
     const offer=channelOffer();
+    $("visitor").classList.toggle("resting",Boolean(standardMoth&&!offer&&!flights.length&&moth.status==="resting"));
     $("visitor").textContent=offer?"Keep this connection?":flights.length?"Bridge Moth · wake a graft":moth?.flight?"Review moth flight":
       moth?.status==="offered"?"A Bridge Moth arrived":moth?.status==="resting"?"Resting Bridge Moth":"Bridge Moth";
     if(offer){

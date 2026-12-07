@@ -64,6 +64,17 @@
   }
   function air(c,w,h,seed,time,scene,compact){
     const {mist,light,life}=scene;
+    if(!compact){
+      // A low band of reflected sky separates the roots from the distant grove.
+      const horizon=h*.73,veil=c.createLinearGradient(0,horizon-h*.22,0,horizon+h*.21);
+      veil.addColorStop(0,mist+"00");veil.addColorStop(.52,mist+"23");veil.addColorStop(1,mist+"00");
+      c.fillStyle=veil;c.fillRect(0,horizon-h*.22,w,h*.43);
+      for(let i=0;i<8;i++){
+        const x=w*((random(seed+i*13)+Math.sin(time*.19+i)*.014+1)%1);
+        const y=h*(.64+random(seed+i*17)*.17)+Math.sin(time*.43+i)*2;
+        c.fillStyle=light+"85";c.beginPath();c.ellipse(x,y,1.65,.85,i*.43,0,Math.PI*2);c.fill();
+      }
+    }
     haze(c,w*(.43+Math.sin(time*.13)*.11),h*.53,w*.49,mist);
     if(!compact)haze(c,w*(.66+Math.sin(time*.17+2)*.19),h*.67,w*.36,light);
     if(life==="pollen"){
