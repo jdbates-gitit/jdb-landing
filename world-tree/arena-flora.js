@@ -41,6 +41,32 @@
   };
   // Broad light-facing sprays read as a silhouette even at phone scale.
   // Painted into the same cached layer as the branch that carries them.
+  // Trace both margins around a curved midrib. Lobes, serrations and taper are
+  // painted at branch-cache time so they remain visible without extra animation work.
+  function specimenLeaf(c,x,y,dx,dy,width,form,seed){
+    const len=Math.hypot(dx,dy);if(len<1)return;
+    c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));
+    const tones=form.canopy,lit=noise(seed),oak=form.leaf==="lobed"&&form.id!=="coral";
+    const maple=form.id==="maple",birch=form.id==="birch";
+    const blade=(t,side)=>{
+      let breadth=Math.sin(Math.PI*t)**.85;
+      if(oak)breadth*=.83+.23*Math.cos(t*Math.PI*7+side*.3);
+      if(maple)breadth*=.50+.66*Math.max(0,1-Math.abs(t-.47)*6)+.52*Math.max(0,1-Math.abs(t-.23)*8);
+      if(birch)breadth*=1.25-.5*t+(Math.floor(t*22)%2)*.14;
+      return width*(.19*Math.sin(Math.PI*t)+side*breadth);
+    };
+    const wash=c.createLinearGradient(0,-width,0,width);
+    wash.addColorStop(0,tones[lit>.55?4:3]);wash.addColorStop(.46,tones[2]);wash.addColorStop(1,tones[0]);
+    c.beginPath();c.moveTo(0,0);
+    for(let i=1;i<=22;i++)c.lineTo(len*i/22,blade(i/22,1));
+    for(let i=21;i>=0;i--)c.lineTo(len*i/22,blade(i/22,-1));
+    c.fillStyle=wash;c.fill();
+    stroke(c,[[0,0],[len*.48,width*.18],[len*.92,0]],tones[3],.64);
+    if(width>3)for(const side of [-1,1])for(let j=1;j<=3;j++){
+      const t=j*.19;stroke(c,[[len*t,width*.15],[len*(t+.16),blade(t+.16,side)*.78]],tones[3]+"92",.47);
+    }
+    c.restore();
+  }
   function branchFans(c,shape,form,seed,mature){
     const kind=habits[form.id],tones=form.canopy;
     // Layer the upper crown around the leader: airy tiers for cedar, hanging
@@ -69,14 +95,16 @@
         stroke(c,line,tones[1],2.2);stroke(c,line.slice(4),tones[3],.85);
         const needles=kind==="cone",points=needles?15:7;
         for(let k=1;k<=points;k++){
-          const t=k/(points+1),[x,y]=path(line,t),size=span*(.20+.20*Math.sin(t*Math.PI));
+          const t=(k+noise(n+k)*.35)/(points+1),size=span*(.14+.25*Math.sin(t*Math.PI));
           for(const sign of [-1,1]){
+            const [x,y]=path(line,Math.min(1,t+(sign>0?.32/points:0)));
             const dx=side*size*(.42+sign*.68),dy=size*(hang?.95:sign*.64-.35);
             const broad=kind==="claw"||kind==="oak"||kind==="birch"||kind==="keys";
-            leaf(c,x,y,dx,dy,size*(needles?.10:broad?.32:.14),tones[1+k%2],tones[3+k%2]);
-            if(kind==="keys"||kind==="oak")leaf(c,x+dx*.3,y+dy*.3,dx*.43-sign*3,dy*.38-2,size*.17,tones[2],tones[3]);
+            const pitch=.76+noise(n+k*3+sign)*.46;
+            specimenLeaf(c,x,y,dx*pitch,dy+(hang?size*.20:0),size*(needles?.09:broad?.38:.15)*pitch,form,n+k+sign);
+            if(needles)leaf(c,x,y,dx*.7,dy*.8-size*.26,size*.071,tones[1],tones[3]);
           }
-          if(kind==="raceme")orb(c,x,y+size*.48,size*(.23+.14*(1-t)),k%2?"#bc92d6":"#e8c0ed");
+          if(kind==="raceme"){const [x,y]=path(line,t);orb(c,x,y+size*.48,size*(.23+.14*(1-t)),k%2?"#bc92d6":"#e8c0ed");}
         }
         if(kind==="curl"||kind==="birch"){
           const tassel=curve(tip,[tip[0]+6,tip[1]+4],[tip[0]-8,tip[1]+11],[tip[0]-2,tip[1]+17]);
@@ -103,13 +131,14 @@
   // Flowering shoots have a woody origin and rotate around their attachment.
   function shoots(c,shape,form,seed,vigor,time,compact){
     const kind=habits[form.id];if(!kind)return;
-    const length=10+vigor*13;
+    const length=5.2+vigor*16;
     for(const [i,line] of Object.values(shape.boughs).entries()){
       const side=i?1:-1;
       for(let j=0;j<(compact?2:3);j++){
         const n=seed+i*97+j*37,at=path(line,.33+j*.24+noise(n)*.08);
         c.save();c.translate(...at);c.scale(side,1);
-        c.rotate(Math.sin(time*.85+n)*.048);
+        c.scale(.65+vigor*.35,.65+vigor*.35);
+        c.rotate((Math.sin(time*.74+i*.6)+.38*Math.sin(time*1.42+n))*(.028+.032*form.vine));
         const drop=["raceme","catkin","birch","keys"].includes(kind),dx=length*(.45+noise(n+5)*.4),dy=length*(drop?.8:-.7);
         const twig=curve([0,0],[dx*.33,-length*.32],[dx,dy*.42],[dx,dy]);
         stroke(c,twig,"#57513b",1.85);stroke(c,twig.slice(4,26),form.canopy[3],.78);

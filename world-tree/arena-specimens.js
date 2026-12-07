@@ -29,6 +29,13 @@
     c.fillStyle=color;c.beginPath();c.moveTo(x,y);
     c.quadraticCurveTo(x+dx*.46+nx,y+dy*.46+ny,x+dx,y+dy);
     c.quadraticCurveTo(x+dx*.54-nx,y+dy*.54-ny,x,y);c.fill();
+    if(width>2){
+      // One leaf face catches skylight; the narrow return stays in shade.
+      c.beginPath();c.moveTo(x,y);
+      c.quadraticCurveTo(x+dx*.47+nx*.78,y+dy*.47+ny*.78,x+dx,y+dy);
+      c.quadraticCurveTo(x+dx*.46+nx*.12,y+dy*.46+ny*.12,x,y);
+      c.fillStyle="#f2ebbf31";c.fill();
+    }
   }
   // Each tile is a connected botanical spray. Reuse a small, deterministic atlas
   // while the tree grows so a phone does not repaint thousands of leaves per frame.

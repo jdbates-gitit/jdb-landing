@@ -258,6 +258,12 @@
             line=curve(from,[from[0]+span*.27+windSide*48,y-height*.05],[to[0]-span*.25+windSide*52,y+height*.10],to);
           }else line=curve(from,[from[0]+74,y],[to[0]-74,y],to);
           to=path(line,.52);
+        }else if(id==="loom"){
+          // A lateral spur below the upper crown carries the silk flower.
+          joint=.56;from=path(trunk,joint);
+          const reach=(32+vigor*22)*form.reach;
+          to=[from[0]+reach,from[1]-reach*.18];
+          line=curve(from,[from[0]+reach*.32,from[1]+3],[to[0]-reach*.2,to[1]+5],to);
         }else if(region==="crown"){
           // Grow crown buds in alternating tiers of the leader.
           joint=[.93,.85,.74,.68,.80,.89][index%6];from=path(trunk,joint);
@@ -310,7 +316,13 @@
       }
     }
     const widest=Math.max(rootReach,form.art?height*({liveoak:1.58,weeping:1.14,corkscrew:.85,coral:1.1,cypress:.62}[form.id]):0,...Object.values(nodes).map(node=>Math.abs(node.at[0])),...forks.map(fork=>Math.abs(path(fork.line,1)[0])));
-    return {nodes,trunk,roots,rootlets,buttresses,boughs,marks,top,height,width:widest*2,rootReach,forks,fruitStems,habit};
+    // Bound the arch as well as its endpoints. Painted foliage extends beyond the wood.
+    const canopyLines=[trunk,...Object.values(boughs),...forks.map(f=>f.line),...Object.values(nodes).map(n=>n.line)];
+    let radius=widest,rise=height;
+    for(const line of canopyLines)for(const [x,y] of line){radius=Math.max(radius,Math.abs(x));rise=Math.max(rise,-y);}
+    const sprayMargin=form.art?height*.15:92+140*vigor;
+    const frameWidth=2*(radius+sprayMargin),frameRise=rise+sprayMargin;
+    return {nodes,trunk,roots,rootlets,buttresses,boughs,marks,top,height,width:widest*2,frameWidth,frameRise,rootReach,forks,fruitStems,habit};
   }
   function growShape(before,after,t){
     const mix=(a,b)=>a+(b-a)*t;
@@ -354,7 +366,7 @@
       rootReach:mix(before.rootReach,after.rootReach)
     };
   }
-  function camera(canvas,compact,height,width,form){
+  function camera(canvas,compact,height,width,form,frameWidth,frameRise){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     // The willow's arch rises above the trunk tip before its sprays turn down.
     const canopyHeight=height*(form.id==="weeping"?1.16:1);
@@ -364,22 +376,27 @@
       return {w,h,x:w*.50,y:h*.80,sx:Math.min(w/Math.max(540,width+84),sy*1.44),sy};
     }
     if(w<=730){
-      const sy=Math.min((h-58)/Math.max(310,canopyHeight*1.18+68),w/405);
-      return {w,h,x:w*.50,y:h-51-Math.min(43,sy*40),sx:Math.min(w/Math.max(420,width+78),sy*1.30),sy};
+      const headroom=Math.min(54,h*.11),footroom=Math.min(55,h*.13);
+      const usable=h-headroom-footroom,belowRoots=57;
+      const sx=Math.min((w-22)/frameWidth,2.25);
+      const sy=Math.min(usable/(frameRise+belowRoots),sx*1.75,2.45);
+      // Center a smaller tree in the clearing while leaving the roots grounded.
+      const spare=usable-(frameRise+belowRoots)*sy;
+      return {w,h,x:w*.5,y:headroom+frameRise*sy+spare*.62,sx:Math.min(sx,sy*1.12),sy};
     }
     const sy=Math.min(h/Math.max(531,(canopyHeight+79)/.77),w/560);
     return {w,h,x:w*.50,y:h*.80,sx:Math.min(w/Math.max(1080,width+114),sy*1.85),sy};
   }
   function screenMarks(canvas,tree,seed){
-    const form=formFor(seed,false),{marks,height,width}=treeShape(tree,seed,false,form),cameraInfo=camera(canvas,false,height,width,form);
+    const form=formFor(seed,false),{marks,height,width,frameWidth,frameRise}=treeShape(tree,seed,false,form),cameraInfo=camera(canvas,false,height,width,form,frameWidth,frameRise);
     const {w,h,x,y,sx,sy}=cameraInfo;
     return Object.fromEntries(Object.entries(marks).map(([region,[mx,my]])=>[
       region,[clamp((x+mx*sx)/w,.08,.91),clamp((y+my*sy)/h,.12,.92)]
     ]));
   }
   function screenGrafts(canvas,tree,seed,rival){
-    const form=formFor(seed,rival),{nodes,height,width}=treeShape(tree,seed,rival,form);
-    const {w,h,x,y,sx,sy}=camera(canvas,false,height,width,form);
+    const form=formFor(seed,rival),{nodes,height,width,frameWidth,frameRise}=treeShape(tree,seed,rival,form);
+    const {w,h,x,y,sx,sy}=camera(canvas,false,height,width,form,frameWidth,frameRise);
     return Object.fromEntries(tree.grafts.map(({id})=>{
       const [gx,gy]=nodes[id].at;
       return [id,[(x+gx*sx)/w,(y+gy*sy)/h]];
@@ -826,6 +843,14 @@
       limb(root,arch*(.68+i*.06),.62+mature,seed+i*71);
     }
     wood(c,shape.trunk,trunkWidth,1.2,seed,form.bark,compact,true);
+    // The bark rolls around the shoulder of a living branch where it meets the bole.
+    for(const [side,line] of Object.values(shape.boughs).entries()){
+      const [x,y]=line[0],hand=side?1:-1,r=trunkWidth*(.28+stageOf(tree)*.09);
+      const collar=curve([x-hand*r*.64,y-r*.76],[x+hand*r*.22,y-r*.10],
+        [x+hand*r*.85,y+r*.12],[x+hand*r*1.34,y-r*.39]);
+      stroke(c,collar,"#382f3080",1+r*.15);
+      stroke(c,collar.slice(3,-4),form.bark==="silver"?"#ddd8bbad":"#c7a68098",.7+r*.047);
+    }
     ArenaFlora.foot(c,shape,seed,mature,form);
     ArenaFlora.rootBed(c,shape,form,seed,mature,true);
     if(!compact)lichen(c,shape.trunk,trunkWidth,seed,mature);
@@ -850,6 +875,9 @@
           if(open>.4&&j%2===0)orb(c,...path(route,(time*.10+j/7)%1),2,colors[j%colors.length],3);
           twig(c,path(route,.10+j*.133),j%2?1:-1,seed+j*46,.51+mature*.24);
         }
+      }else if(id==="loom"){
+        limb(route,3+mature*3,1,seed+node.index*8);
+        stroke(c,route.slice(3),open>.4?"#b8aaa4":"#898a75",1);
       }else{
         limb(route,4+mature*6,.65,seed+node.index*8);
         if(form.art&&node.region!=="roots")ArenaSpecimens.cluster(c,form.id,path(route,.84),(30+mature*48)*expanded,seed+id.charCodeAt(0));
@@ -912,12 +940,14 @@
     const form=formFor(seed,rival),scene=sceneFor(seed,rival,lesson);
     const finalShape=treeShape(tree,seed,rival,form),previous=motion?.beforeTree;
     const previousShape=previous?treeShape(previous,seed,rival,form):finalShape;
-    const growing=previous&&(previousShape.height!==finalShape.height||previousShape.width!==finalShape.width||
+    const growing=previous&&(previousShape.height!==finalShape.height||previousShape.width!==finalShape.width||previousShape.frameWidth!==finalShape.frameWidth||previousShape.frameRise!==finalShape.frameRise||
       previous.grafts.length!==tree.grafts.length||previous.world?.id!==tree.world?.id);
     const growth=motion?1-Math.pow(1-clamp(motion.u,0,1),2.4):1;
     const height=growing?previousShape.height+(finalShape.height-previousShape.height)*growth:finalShape.height;
     const width=growing?previousShape.width+(finalShape.width-previousShape.width)*growth:finalShape.width;
-    const {w,h,x,y,sx,sy}=camera(canvas,compact,height,width,form);
+    const frameWidth=previousShape.frameWidth+(finalShape.frameWidth-previousShape.frameWidth)*growth;
+    const frameRise=previousShape.frameRise+(finalShape.frameRise-previousShape.frameRise)*growth;
+    const {w,h,x,y,sx,sy}=camera(canvas,compact,height,width,form,frameWidth,frameRise);
     if(!w||!h)return;
     canvas.dataset.treeForm=form.id;
     const budget=watchContext(canvas,!compact);
@@ -1087,7 +1117,7 @@
   }
   function screenSeeds(canvas,tree,seed,rival){
     const form=formFor(seed,rival),shape=treeShape(tree,seed,rival,form);
-    const {w,h,x,y,sx,sy}=camera(canvas,false,shape.height,shape.width,form);
+    const {w,h,x,y,sx,sy}=camera(canvas,false,shape.height,shape.width,form,shape.frameWidth,shape.frameRise);
     return Array.from({length:Math.min(9,tree.seeds)},(_,i)=>{
       const {at,scale,dx,dy}=ArenaFlora.seedSite(shape,i,false);
       return [(x+(at[0]+dx)*sx)/w,(y+(at[1]+dy+15*scale)*sy)/h];
