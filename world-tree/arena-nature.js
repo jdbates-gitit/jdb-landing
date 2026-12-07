@@ -37,10 +37,16 @@
     coral:{...forms[0],id:"coral",name:"Tiger’s claw coral tree",art:"oak",bark:"ember",height:.94,reach:1.02,lift:1.04,
       canopy:["#39553c","#567744","#829c4e","#b3bc63","#ced892"],petal:"#fe6545"}
   };
+  const allForms={...Object.fromEntries(forms.map(form=>[form.id,form])),...specimens};
+  function randomPlayerForm(seed){
+    const rival=formFor(seed,true);
+    const pool=Object.keys(allForms).filter(id=>id!==rival.id);
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
   let specimen="";
-  function selectSpecimen(id){specimen=Object.hasOwn(specimens,id)?id:"";return specimen;}
+  function selectSpecimen(id){specimen=Object.hasOwn(allForms,id)?id:"";return specimen;}
   function formFor(seed,rival){
-    if(!rival&&specimen)return specimens[specimen];
+    if(!rival&&specimen)return allForms[specimen];
     const offset=rival?1+Math.floor(seed/23)%(forms.length-1):0;
     return forms[(boughRole(seed)+offset)%forms.length];
   }
@@ -123,5 +129,5 @@
       halo(c,0,0,10,form.petal+"2b");c.restore();
     }
   }
-  window.ArenaNature={air,canopyMotion,formFor,sceneFor,specimens,selectSpecimen};
+  window.ArenaNature={air,canopyMotion,formFor,sceneFor,specimens,selectSpecimen,randomPlayerForm};
 })();

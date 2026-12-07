@@ -17,13 +17,6 @@ h1,h2,p{margin:0}
 .home-copy h1{font:normal clamp(4.4rem,9vw,9rem)/.88 var(--display);letter-spacing:-.065em;margin:.8rem 0 1.5rem}
 .home-copy em{font-weight:400;white-space:nowrap;color:#f6deb0}
 .home-copy p{color:#e6ebd9;max-width:340px}
-.specimen-picker{margin-top:1rem;display:flex;align-items:center;gap:.55rem;max-width:365px;padding:.6rem .6rem .6rem .85rem;border:1px solid #829d7970;border-radius:10px;background:linear-gradient(120deg,#142d29ec,#1d3431dc)}
-.specimen-picker>div{min-width:0;flex:1}
-.specimen-picker label{display:block;font:1.12rem var(--display);color:var(--gold)}
-.specimen-picker select{width:100%;min-height:40px;margin:4px 0;padding:.25rem;color:var(--ink);background:#16332f;border:1px solid #7d9581;border-radius:5px;font:inherit}
-.specimen-picker select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.specimen-picker small{display:block;color:var(--muted);font-size:.76rem}
-#formPreview{width:32%;height:88px;border-radius:7px;background:radial-gradient(ellipse at 50% 65%,#496659,#182e31)}
 .home-actions{display:flex;flex-wrap:wrap;gap:8px;margin:1.35rem 0 .85rem}
 .home-actions button{padding:.76rem 1.12rem}
 .home-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:.8rem}

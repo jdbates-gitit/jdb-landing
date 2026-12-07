@@ -3,22 +3,6 @@
   const R=ArenaRules,$=id=>document.getElementById(id),canvas=$("tree"),rivalCanvas=$("rivalTree");
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
   const storage="world-tree.living-grove.v1.";
-  const formPreference="world-tree.appearance.form";
-  const formPicker=$("treeForm");
-  for(const form of Object.values(ArenaNature.specimens))formPicker.add(new Option(form.name,form.id));
-  try{formPicker.value=ArenaNature.selectSpecimen(localStorage.getItem(formPreference));}catch{}
-  const specimenTree={...R.fresh("standard",41).trees[0],seeds:3};
-  function showSpecimen(){
-    if($("arenaHome").hidden)return;
-    const entry=ArenaNature.formFor(41,false);
-    $("formPreview").setAttribute("aria-label",entry.name+" tree preview");
-    ArenaArt.draw($("formPreview"),specimenTree,41,false,0,null,null,true);
-  }
-  formPicker.addEventListener("change",()=>{
-    const id=ArenaNature.selectSpecimen(formPicker.value);
-    try{localStorage.setItem(formPreference,id);}catch{}
-    showSpecimen();
-  });
   const gameModes={tutorial:"Tutorial Duel",standard:"Standard Duel",draft:"Draft Duel",workshop:"Grove Workshop",challenge:"Grove Challenge"};
   const cap=key=>key[0].toUpperCase()+key.slice(1);
   const name=move=>move.type==="graft"||move.type==="draft"?R.grafts[move.id].name:move.type==="scar"?R.scars[move.id].name:
@@ -134,7 +118,6 @@
     const savedWorkshop=read("workshop")?.winner===null;
     $("workshop").textContent=savedWorkshop?"Resume Workshop":"Grove Workshop";
     $("newWorkshop").hidden=!savedWorkshop;
-    showSpecimen();
   }
   function renderSavedGames(message=""){
     let modes=[];
@@ -170,6 +153,14 @@
     const lesson=R.tutorialPaths[lessonId];
     s=previous?.winner===null?previous:mode==="challenge"?R.challengeStart(lessonId):mode==="workshop"?
       R.workshopStart(Date.now(),lessonId==="sky"):R.fresh(mode,lesson?582+lesson.grove*13:Date.now(),lessonId);
+    if(s===previous){
+      if(s.treeForm===undefined){
+        try{s.treeForm=localStorage.getItem("world-tree.appearance.form")||"";}catch{s.treeForm="";}
+      }
+    }else{
+      s.treeForm=ArenaNature.randomPlayerForm(s.seed);
+    }
+    ArenaNature.selectSpecimen(s.treeForm);
     clearFinishedTrack();
     run++;hasPersisted=false;busy=false;motion=null;viewer=0;tray=null;selection=null;replacing=null;adviceState=null;engineTarget=null;growArea="roots";
     $("arenaHome").hidden=true;$("arenaMatch").hidden=false;
@@ -177,6 +168,7 @@
     if(R.tutorialPaths[s.lesson])$("modeLabel").textContent="Tutorial · "+(R.tutorialLesson(s)?.name||"Free play");
     if(s.mode==="challenge")$("modeLabel").textContent="Grove Challenge";
     if(R.workshop(s))$("modeLabel").textContent="Grove Workshop";
+    $("modeLabel").textContent+=" · "+ArenaNature.formFor(s.seed,false).name;
     save();render();startAmbient();
     if(s.active===1)reply(run);
   }
@@ -1849,7 +1841,7 @@
     '<section id="about-'+key+'"><strong class="energy-word" '+energyStyle(key)+'>'+cap(key)+'</strong>'+text+'</section>').join("");
   new ResizeObserver(()=>{updateMarks();draw();}).observe(canvas);
   new ResizeObserver(()=>draw()).observe(rivalCanvas);
-  addEventListener("arena-art-ready",()=>{if($("arenaHome").hidden)draw();else showSpecimen();});
+  addEventListener("arena-art-ready",()=>{if($("arenaHome").hidden)draw();});
   reduce.addEventListener("change",()=>{draw();startAmbient();});
   home();
   const requested=new URLSearchParams(location.search).get("mode");
