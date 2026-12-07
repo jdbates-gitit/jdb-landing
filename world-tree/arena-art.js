@@ -514,13 +514,36 @@
   function pulseHabit(c,shape,form,event,u,seed){
     const entries=[...new Set(event.packets.map(p=>p.to))].map(id=>shape.nodes[id]).filter(Boolean);
     const color={weeping:"#a3ffcf",liveoak:"#ffc77a",corkscrew:"#83fae6",coral:"#ff775d",cypress:"#ffae6c"}[form.id];
-    if(!color)return;
+    if(!color){
+      const tint=form.canopy.at(-1);
+      for(const side of R.boughs){
+        const line=shape.boughs[side],wave=Math.sin(Math.PI*u);
+        for(let i=0;i<7;i++){
+          const a=(u+i/7)%1,[x,y]=path(line,.18+.80*a);
+          c.save();c.translate(x,y);c.globalAlpha=.75*wave;c.strokeStyle=tint;c.fillStyle=form.petal;
+          if(form.id==="maple"||form.id==="birch"){
+            c.rotate(a*3);c.beginPath();
+            if(form.id==="maple"){for(let j=0;j<10;j++){const r=j%2?3:8;c.lineTo(Math.cos(j*Math.PI/5)*r,Math.sin(j*Math.PI/5)*r);}c.closePath();}
+            else c.ellipse(0,0,3,9,.3,0,Math.PI*2);
+            c.fill();
+          }else if(form.id==="oak"||form.id==="cedar"){
+            stroke(c,[[-8,-4],[0,1],[8,-6]],tint,2);orb(c,0,2,form.id==="oak"?4:2,form.petal);
+          }else{
+            const depth=form.id==="willow"?29:15;
+            stroke(c,[[0,0],[2,depth*.44],[4,depth]],tint,1.4);
+            for(let k=1;k<=3;k++)orb(c,k,depth*k/3,form.id==="wisteria"?4:2,form.petal);
+          }
+          c.restore();
+        }
+      }
+      return;
+    }
     c.save();c.globalAlpha=.35+.65*Math.sin(Math.PI*u);
     if(form.id==="cypress"){
       for(const [i,root] of shape.roots.entries()){
         const [x,y]=path(root,.55+rand(seed+i)*.31),v=(u+i*.12)%1;
         c.beginPath();c.ellipse(x,y+2,6+v*45,2+v*7,0,0,Math.PI*2);
-        c.strokeStyle="#9cddd0";c.lineWidth=2;c.stroke();
+        c.strokeStyle="#ffc378";c.lineWidth=2;c.stroke();
       }
       for(let i=0;i<3;i++){
         const v=(u+i/3)%1;
@@ -1006,6 +1029,12 @@
       c.restore();
     }
     if(pulse){
+      if(pulse.flowered){
+        const {side,target,source,energy}=pulse.flowered;
+        const from=shape.nodes[source]?.at||path(shape.boughs[side],.72),to=path(shape.boughs[target],.58);
+        const arc=curve(from,[from[0],from[1]-42],[to[0],to[1]-42],to);
+        FX.trail(c,arc,energy,motion.u,2,compact);
+      }
       energyPaths(c,shape,tree,pulse,motion.u,compact,signal.edition);
       pulseHabit(c,shape,form,pulse,motion.u,seed);
       if(signal.step!==undefined){
@@ -1021,6 +1050,30 @@
     }
     const ripening=previous&&previous.seeds<tree.seeds?growth:1;
     ArenaFlora.seeds(c,tree,shape,compact,time,signal.step===2||pulse?.fed,ripening);
+    if(tree.buds){
+      const bud=tree.buds,at=shape.nodes[bud.source]?.at||path(shape.boughs[bud.side],.7);
+      for(let j=-1;j<=1;j++){
+        const tip=[at[0]+j*10,at[1]-13+Math.abs(j)*3];
+        stroke(c,[at,tip],"#97b770",2);
+        halo(c,...tip,10,R.colors[bud.energy]+"66");orb(c,...tip,4,R.colors[bud.energy]);
+      }
+    }
+    if(tree.forest&&tree.lastPulseColors?.length){
+      const colors=tree.lastPulseColors.map(id=>R.colors[id]),start=path(shape.trunk,.74);
+      const end=path(shape.roots.at(-1),.86),u=motion?.event.stage===8&&motion.event.type==="seed"?motion.u:1;
+      const land=Math.min(1,u/.42),sprout=Math.max(0,(u-.42)/.58);
+      const px=start[0]+(end[0]-start[0])*land,py=start[1]+(end[1]-start[1])*land*land;
+      halo(c,px,py,14,colors[0]+"66");orb(c,px,py,5,colors[0]);
+      if(sprout){
+        const [x,y]=end,h=64*sprout;
+        stroke(c,[[x,y],[x-3,y-h*.43],[x+4,y-h]],"#cebb85",3);
+        for(let j=0;j<6;j++){
+          const side=j%2?1:-1,a=x+(j*.8),b=y-h*(.24+j*.13);
+          c.save();c.translate(a,b);c.scale(sprout,sprout);c.rotate(side*.55);
+          c.fillStyle=colors[j%colors.length];c.beginPath();c.ellipse(side*7,-4,9,3.7,-side*.42,0,Math.PI*2);c.fill();c.restore();
+        }
+      }
+    }
     canvas.dataset.seedPods=Math.min(9,tree.seeds);
     bridgeMoth(c,shape,signal.moth,pulse,motion?.u||0,time);
   }

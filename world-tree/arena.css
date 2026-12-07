@@ -276,3 +276,10 @@ button.danger:is(:hover,:focus-visible):enabled{background:#653738;border-color:
 }
 @media(max-width:359px){#rivalPreview{bottom:84px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+#budOffer{color:#ffebaf;border:1px solid #b49b67;background:#293c29}
+#budDialog{max-width:min(26rem,90vw);color:#f8efd3;background:#18342f;border:1px solid #ae9d69;border-radius:14px}
+#budOffer small{display:block;font-size:.78em}
+#budDialog p{line-height:1.5}
+.branch-buds{pointer-events:auto;position:absolute;z-index:2;transform:translate(-85%,-85%);min-height:36px;min-width:36px;border-radius:100%;color:var(--bud);background:#233a29;border:1px solid currentColor;font-size:1.3rem}
+button.flower-wake{border:2px solid #ffdf8d;box-shadow:0 0 13px 4px #eebb7399}

@@ -262,7 +262,7 @@
       sky:skyPool[Math.floor(seed/11)%skyPool.length],canopy:["comet","moonroot"][Math.floor(seed/17)%2],reveals:[]
     }:undefined;
     return {
-      edition:mode==="challenge"?9:15,mode,seed,first:mode==="workshop"?0:first,
+      edition:mode==="challenge"?9:16,mode,seed,first:mode==="workshop"?0:first,
       active:mode==="workshop"?0:mode==="draft"?1-first:first,round:1,winner:null,final:false,...(lesson?{lesson:lessonId}:{}),
       ...(market?{market}:{}),
       ...(mode==="draft"?{draft:{picks:[]}}:{}),
@@ -411,11 +411,13 @@
     const total=blank(),packets=[],sources={},fired=new Set();
     const stock=Object.fromEntries(Object.keys(regions).map(region=>[region,blank()]));
     const channel=edition>=10?tree.channel:null;
+    let bonusUsed=false;
     const output=(id,region,makes,parents=[],effects={})=>{
       fired.add(id);
       const boosts=trait?.region===region&&(isAreaUpgrade(id)||trait.graft===id&&(!trait.source||fired.has(trait.source)));
       for(const [energy,amount] of Object.entries(makes)){
-        const favored=bonus===energy&&total[energy]===0;
+        const favored=bonus===energy&&!bonusUsed;
+        if(favored)bonusUsed=true;
         const enhanced=boosts&&trait.energy===energy;
         const value=amount+Number(favored)+Number(enhanced);
         stock[region][energy]+=value;
@@ -479,6 +481,12 @@
     for(const gift of tree.gifts||[])base[gift]=(base[gift]||0)+1;
     if(edition>=15&&tree.offshoot)base[tree.offshoot]=(base[tree.offshoot]||0)+2;
     output("base","roots",base);
+    // Buds store energy from an earlier Pulse. Opening them releases it on the opposite bough.
+    if(edition>=16&&tree.buds){
+      const {energy,target}=tree.buds;
+      stock[target][energy]+=2;
+      total[energy]+=2;
+    }
     const roots=tree.grafts.filter(graft=>graft.region==="roots");
     const rootInputs=()=>[view(["roots"])];
     const canopy=tree.grafts.filter(graft=>boughs.includes(graft.region));
@@ -542,6 +550,34 @@
   }
   const pulseFor=(state,tree,bonus)=>pulse(tree,bonus,state.edition||1,groveTrait(state));
   const inspectPulse=(state,tree,bonus)=>pulse(tree,bonus,state.edition||1,groveTrait(state),true);
+  function newBuds(tree,result){
+    const branchPackets=result.packets.filter(p=>boughs.includes(owned(tree,p.to)?.region));
+    const sleeping=tree.grafts.filter(g=>!result.packets.some(p=>p.to===g.id));
+    let best=null,rank=0;
+    for(const packet of branchPackets){
+      const side=owned(tree,packet.to).region,target=side==="west"?"east":"west";
+      const total=branchPackets.filter(p=>p.energy===packet.energy&&owned(tree,p.to).region===side)
+        .reduce((sum,p)=>sum+p.amount,0);
+      if(total<2)continue;
+      const useful=sleeping.some(g=>(g.region===target||g.region==="crown")&&pulseCard(g,16).needs?.[packet.energy]);
+      const score=total+(useful?100:0);
+      if(score>rank){rank=score;best={energy:packet.energy,source:packet.to,side,target};}
+    }
+    return best;
+  }
+  function budPreview(state,tree){
+    if(!tree.buds)return null;
+    const bonus=omen(state),before=pulseFor(state,{...tree,buds:null},bonus),after=pulseFor(state,tree,bonus);
+    const awake=new Set(before.packets.map(p=>p.to));
+    return {...tree.buds,wakes:tree.grafts.filter(g=>!awake.has(g.id)&&after.packets.some(p=>p.to===g.id)).map(g=>g.id)};
+  }
+  function harvestBuds(state){
+    const tree=state.trees[state.active];
+    if(!tree.buds||state.winner!==null||finished(state,tree))return false;
+    tree.bank[tree.buds.energy]+=3;
+    tree.buds=null;
+    return true;
+  }
   function mothFor(state,who){
     if(workshop(state))return who===0?state.moth:null;
     const tree=state.trees[who];
@@ -640,6 +676,11 @@
         tree.world.pulses++;
         result.fed=tree.world.pulses;
         if(tree.world.pulses===2)tree.seeds=3;
+      }
+      if(state.edition>=16){
+        if(!tree.forest)tree.lastPulseColors=energies.filter(key=>result.gain[key]>0).sort((a,b)=>result.gain[b]-result.gain[a]).slice(0,2);
+        if(tree.buds){result.flowered=tree.buds;tree.buds=null;}
+        else if(tree.seeds>=3)tree.buds=newBuds(tree,result);
       }
       if(state.mode!=="challenge"&&stage===4&&state.edition>=7&&(tree.elderPulses||0)<elderPulseTarget&&elderPulseReady(result)){
         result.elderFed=tree.elderPulses=(tree.elderPulses||0)+1;
@@ -1031,7 +1072,7 @@
     const route=tree.world?.id||((owned(tree,"silk")||owned(tree,"loom"))?"aurora":({moth:"heart",fern:"storm"})[first]);
     return suggest(state,({heart:"heart",storm:"wind",aurora:"aurora"})[route]||"light",tutorialLesson(state));
   }
-  const api={energies,colors,regions,boughs,grafts,seeds,scars,gifts,plans,tutorialPaths,tutorialLesson,challenges,challengeStart,challengeWon,
+  const api={budPreview,harvestBuds,energies,colors,regions,boughs,grafts,seeds,scars,gifts,plans,tutorialPaths,tutorialLesson,challenges,challengeStart,challengeWon,
     expansion,specializations,specialization,specializationStatus,specializationCost,channelStatus,channelOptions,channelCost,afterEngineChange,
     workshop,workshopStart,mothFor,mothRoutes,mothFlight,chooseMoth,drafting,draftMoves,harvestSoil,harvestRecipes,growthCount,eternalHarvest,
     awakeningTarget,elderGraftTarget,elderPulseTarget,offshootTarget,grandTarget,grandRoutes,grandProgress,grandPulseReady,groveTrait,giftDue,isAreaUpgrade,

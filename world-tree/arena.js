@@ -332,19 +332,22 @@
     }).join("");
     if(viewer===0&&width>730)spaceRegionMarks($("regionMarks"),width,height,rival);
     const current=(viewer===0&&before)||R.inspectPulse(s,viewed,R.omen(s));
+    const buds=viewer===0?budView:null;
     const firing=ArenaBotany.read(current.packets);
     const seedNames=ArenaArt.screenSeeds(canvas,viewed,s.seed,viewer===1).map(([x,y],i)=>{
       const label=milestones[i]+" · earned seed "+(i+1);
       return '<button type="button" class="pod-mark" data-pod="'+i+'" title="'+label+'" aria-label="Inspect '+label+
         '" style="left:'+x*100+'%;top:'+y*100+'%"></button>';
     }).join("");
-    $("graftMarks").innerHTML=seedNames+viewed.grafts.map(entry=>{
+    const budSpot=buds&&graftSpots[buds.source];
+    const budButton=budSpot?'<button type="button" class="branch-buds" aria-label="Inspect flowering branch" style="left:'+budSpot[0]*100+'%;top:'+budSpot[1]*100+'%;--bud:'+R.colors[buds.energy]+'">✿</button>':"";
+    $("graftMarks").innerHTML=budButton+seedNames+viewed.grafts.map(entry=>{
       const [x,y]=graftSpots[entry.id];
       if(!(x>0&&x<1&&y>0&&y<1))return "";
       const card=R.specialization(entry,edition())||cardFor(entry.id);
       const label=graftLabel(entry),output=firing.get(entry.id)?.outputs;
       const status=output?"Fires next Pulse · "+energyText(output):"Dormant next Pulse";
-      return '<button type="button" class="graft-mark" aria-label="Inspect '+label+'" aria-description="'+status+'" data-inspect-graft="'+entry.id+
+      return '<button type="button" class="graft-mark '+(buds?.wakes.includes(entry.id)?"flower-wake":"")+'" aria-label="Inspect '+label+'" aria-description="'+status+'" data-inspect-graft="'+entry.id+
         '" aria-pressed="'+(tray==="graftinfo"&&selection?.id===entry.id)+'" data-edge="'+(x<.18?"left":x>.82?"right":"middle")+
         '" data-tip-side="'+(y<.22?"below":"above")+'" style="left:'+x*100+'%;top:'+y*100+'%;--graft-color:'+R.colors[Object.keys(card.makes)[0]]+
         '"><span class="graft-tip" aria-hidden="true"><b>'+label+'</b><small>'+status+'</small></span></button>';
@@ -1114,6 +1117,7 @@
   function describe(event,who){
     if(!event)return "";
     if(event.type==="pulse")return who+" collected "+energyText(collected(event))+"."+
+      (event.flowered?" Buds flowered on the "+event.flowered.target+" bough.":"")+
       (event.delivery?" Bridge Moth carried 1 "+cap(event.delivery.energy)+" from "+graftName(event.delivery.source)+" and woke "+graftName(event.delivery.target)+".":"")+
       (event.harvest?.growth?" Ripe fruit added "+event.harvest.growth+" growth.":"")+
       (event.fed?" Worldseed fed "+event.fed+" / 2.":"")+(event.awakened?" Tree awakened.":"")+
@@ -1291,11 +1295,43 @@
     badge.hidden=!open;
     if(open)badge.innerHTML='<strong>Wild Market</strong><small>'+open+' available now</small>';
   }
+  let budView=null;
+  function openBuds(){
+    if(!budView||busy||s.active!==0)return;
+    const own=s.trees[0],kind=budView.energy;
+    const bank={...own.bank,[kind]:own.bank[kind]+3};
+    const after={...s,trees:[{...own,bank,buds:null},s.trees[1]]};
+    const purchase=R.candidates(after).find(move=>(move.type==="seed"||move.type==="graft")&&!R.legal(s,move));
+    const unlock=purchase&&(purchase.type==="seed"?R.seedCards(s,own.seeds)[purchase.id].name:graftName(purchase.id));
+    $("budPayoff").textContent=unlock?"Harvesting lets you buy "+unlock+" this turn.":"Harvesting takes your saved "+cap(kind)+" from "+own.bank[kind]+" to "+bank[kind]+".";
+    $("budDialog").showModal();
+  }
+  $("budOffer").onclick=openBuds;
+  $("budHarvest").onclick=()=>{
+    $("budDialog").close();
+    if(busy||s.active!==0||!R.harvestBuds(s))return;
+    adviceState=null;
+    if(!save()){home();return;}
+    render();
+  };
+  $("budLeave").onclick=()=>$("budDialog").close();
   function render(){
     const own=s.trees[0],rival=s.trees[1],done=s.winner!==null;
     setScenery();
     const canAct=!busy&&!done&&s.active===0;
     const solo=R.workshop(s),opening=R.drafting(s);
+    budView=canAct&&viewer===0?R.budPreview(s,own):null;
+    $("budOffer").hidden=!budView;
+    if(budView){
+      const {side,target,energy,wakes}=budView,kind=cap(energy);
+      const names=wakes.map(id=>graftLabel(R.owned(own,id))).join(", ");
+      $("budOffer").textContent="✿ "+cap(side)+" buds · "+(names?"Wake "+names:"Harvest or flower");
+      $("budForecast").textContent="Harvest for 3 saved "+kind+" now. It’s free and you still have your turn. Leave the buds and your next Pulse sends 2 fresh "+kind+" to the "+target+" bough. "+(names?"Pulsing now wakes "+names+" (glowing on your tree).":"Pulsing now adds energy without waking another graft.")+" Growing first can change the forecast.";
+      const summary=document.createElement("small");
+      summary.textContent="Harvest +3 saved "+kind+" · flower +2 fresh "+kind;
+      $("budOffer").append(summary);
+      $("budHarvest").textContent="Harvest +3 "+kind;
+    }
     $("rehearse").disabled=!canAct;
     const moth=R.mothFor(s,0),standardMoth=s.mode==="standard"&&moth;
     const flights=standardMoth&&canAct&&moth.status==="resting"&&R.legal(s,{type:"pulse"})?R.mothRoutes(s):[];
@@ -1357,6 +1393,7 @@
       "Groveseed opens area upgrades and adds space to grow. Fire twelve grafts together, including an area upgrade, to unlock your Eternal Seed.";
     if(edition()>=12)$("extraGroveRules").textContent+=" Choose Pulse & plant when this Pulse and your saved energy together can unlock and pay for an Eternal Seed on the same turn.";
     if(target===9)$("extraGroveRules").textContent+=" Your eighth seed grows an offshoot that makes two extra energy each Pulse. Feed it fresh energy of its type: 10 Space or Time, 14 Soul, Light or Wind, or 18 Earth. Then grow a Forestseed to finish.";
+    if(edition()>=16)$("extraGroveRules").textContent+=" After your Worldseed ripens, a bough that makes at least 2 of one energy can grow buds. Harvest for 3 saved energy for free, or let your next Pulse send 2 fresh energy to the opposite bough. A Pulse that opens buds cannot grow another cluster.";
     $("giftRules").hidden=target<7;
     $("pruneRules").hidden=target<7;
     $("duelRules").hidden=challenge;
@@ -1422,7 +1459,9 @@
       const result=long?(s.winner==="draw"?"Both keepers grew "+target+" seeds. Draw.":s.winner===0?finishedName+" grown. You win.":"Orrin grew his final seed first."):
         awakening?(s.winner==="draw"?"Both keepers finished. Draw.":s.winner===0?"Worldseed ripe. Tree awake. You win.":"Orrin finished both goals first."):
         s.winner==="draw"?"Both Worldseeds ripened. Draw.":s.winner===0?"Your Worldseed ripened. You win.":"Orrin’s Worldseed ripened first.";
-      $("goal").innerHTML='<strong>'+result+'</strong><button id="replay">Play again</button>';
+      const parent=s.trees[s.winner===1?1:0];
+      const sprout=parent.forest&&parent.lastPulseColors?"<small>"+(s.winner===1?"Orrin’s":"Your")+" Forestseed sprouted with "+parent.lastPulseColors.map(cap).join(" and ")+" leaves.</small>":"";
+      $("goal").innerHTML=sprout+'<strong>'+result+'</strong><button id="replay">Play again</button>';
       $("replay").onclick=()=>enter(s.mode,true);
     }else if(scar){
       $("goal").innerHTML='<strong>Choose a fruit scar</strong><button id="showScar">Choose your scar</button>'+
@@ -1752,6 +1791,7 @@
     $("trayTitle").focus({preventScroll:true});
   }
   $("graftMarks").onclick=event=>{
+    if(event.target.closest(".branch-buds")){openBuds();return;}
     const pod=event.target.closest("[data-pod]");
     if(pod){
       const i=Number(pod.dataset.pod),tree=s.trees[viewer];
