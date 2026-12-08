@@ -1212,6 +1212,7 @@
       why=cardFor(move.id).why;
         if(move.id==="stone"&&R.tutorialLesson(s)===R.tutorialPaths.linked)why="Stonewell adds 2 Earth each Pulse. Your bridge, Star Gate and later seeds all use that Earth, even when your canopy is full of Light and Wind.";
       if(move.id==="falling"&&R.graftCost(s,move.id,0).space)why="Spend Space from Star Gate. When the gate and Living Bridge both fire, Falling Stars adds 2 Light and 2 Wind.";
+      if(move.region==="crown")why="Open Grow and choose Crown to find "+name(move)+". "+why;
       if(R.boughs.includes(move.region))why+=" Place it on the "+R.regions[move.region].name.toLowerCase()+".";
     }
     if(decisionSeed()){
