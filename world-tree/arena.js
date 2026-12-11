@@ -1200,6 +1200,12 @@
         elder?growthLine(preview,R.elderGraftTarget)+". An Elder graft fires, so this counts toward your Elder Seed.":
         wakes?(feeds?"This Pulse feeds your Worldseed and awakens your tree.":growthLine(preview,R.awakeningTarget)+". This awakens your tree."):
         feeds?"This Pulse feeds your Worldseed.":"Collect "+energyText(collected(preview))+" to pay for future growth.";
+      if(s.lesson==="aurora"&&tree.seeds===2&&!tree.world&&R.owned(tree,"loom")){
+        const cost=R.costOfSeed(tree,"aurora",s),gain=collected(preview);
+        if(cost&&tree.bank.space<cost.space&&Object.entries(cost).every(([key,amount])=>tree.bank[key]+gain[key]>=amount)){
+          why="Pulse now to save "+gain.space+" Space. Planting Aurora costs "+cost.space+" saved Space. After planting, feed it with two Pulses. Each must produce "+energyText(R.seedCards(s,2).aurora.feed)+" in fresh energy.";
+        }
+      }
     }else if(move.type==="gift"){
       label="Choose "+name(move);
       why="Add 1 fresh "+cap(move.id)+" to every Pulse. You still get your turn.";
